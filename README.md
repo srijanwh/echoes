@@ -3,6 +3,7 @@
 A murder mystery played in AR, in the browser. Static site: three.js, WebXR, no build step.
 
 - `/`: the street, 9:10 pm
+- `/lobby.html`: the discovery, 9:40 pm (AR in Chrome on Android, 3D everywhere else)
 - `/dinner.html`: the dinner, 9:15 pm (AR in Chrome on Android, 3D everywhere else)
 - `/washroom.html`: the mirror, 9:30 pm (AR in Chrome on Android, 3D everywhere else)
 

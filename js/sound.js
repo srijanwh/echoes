@@ -34,6 +34,10 @@
       const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(310, t); o.frequency.exponentialRampToValueAtTime(120, t + .07); o.connect(g); o.start(t); o.stop(t + .21);
       const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(); n.buffer = noise(.03); bp.type = 'bandpass'; bp.frequency.value = 2600; n.connect(bp).connect(g); n.start(t);
     },
+    keys(strength = 1) { // metal on a stone floor
+      if (!ctx || !on) return;
+      const t = ctx.currentTime; for (const [f, d] of [[2950, 0], [4230, .012], [5480, .03]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f * (.94 + Math.random() * .12); g.gain.setValueAtTime(.13 * strength, t + d); g.gain.exponentialRampToValueAtTime(.0005, t + d + .22); o.connect(g).connect(master); o.start(t + d); o.stop(t + d + .23); }
+    },
     water(level) { // a running tap, or steam
       if (!ctx) return; if (!tapGain) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); tapGain = ctx.createGain(); tapGain.gain.value = 0; s.buffer = noise(3); s.loop = true; f.type = 'bandpass'; f.frequency.value = 3400; f.Q.value = .5; s.connect(f).connect(tapGain).connect(master); s.start(); }
       tapGain.gain.setTargetAtTime(level, ctx.currentTime, .15);

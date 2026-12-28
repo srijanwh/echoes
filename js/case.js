@@ -2,7 +2,7 @@
 (() => {
   // ---- Change these when the real places are chosen ----
   // One word, or two joined together, with at most 12 different letters.
-  Echo.NEXT = { dinner: 'WASHROOM' };
+  Echo.NEXT = { lobby: 'STOREFRONT', dinner: 'WASHROOM' };
 
   Echo.PEOPLE = [
     ['anya', 'Anya Dhar', 'Vikram’s sister. They ran the shop together.'],
