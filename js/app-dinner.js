@@ -169,7 +169,7 @@
   $('pclose').onclick = closePanel;
   const no = text => { G.wrong++; sound.chime('wrong'); $('pmsg').textContent = text; const p = $('panel'); if (!calm) p.animate([0, -7, 6, -4, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 300, easing: 'ease-out' }); };
   const button = (text, fn, label) => { const b = document.createElement('button'); b.textContent = text; if (label) b.setAttribute('aria-label', label); b.onclick = fn; return b; };
-  const held = () => { const left = Math.ceil((G.wait - Date.now()) / 1000); if (left > 0) $('pmsg').textContent = `Wait ${left} seconds.`; return left > 0; };
+  const held = () => { const left = Math.ceil((G.wait - Date.now()) / 1000); if (left > 0) $('pmsg').textContent = `Wait ${left} ${left === 1 ? "second" : "seconds"}.`; return left > 0; };
 
   // The phone
   let typed = '';

@@ -1,8 +1,8 @@
 // The case: who is in it, and where each scene sends the player next.
 (() => {
   // ---- Change these when the real places are chosen ----
-  // One word, or two joined together, with at most 12 different letters.
-  Echo.NEXT = { lobby: 'STOREFRONT', dinner: 'WASHROOM' };
+  // One or two words, with at most 12 different letters.
+  Echo.NEXT = { lobby: 'STOREFRONT', office: 'DINING ROOM', dinner: 'WASHROOM' };
 
   Echo.PEOPLE = [
     ['anya', 'Anya Dhar', 'Vikram’s sister. They ran the shop together.'],

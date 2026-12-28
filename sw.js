@@ -1,8 +1,8 @@
 // Keeps the whole game on the phone, so it opens with no cable and no internet.
-const STORE = 'echoes-v8', THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';
+const STORE = 'echoes-v9', THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';
 const FONTS = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Atkinson+Hyperlegible:wght@400;700&display=swap';
 const HAND = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap';
-const FILES = ['lobby.html', 'washroom.html', 'dinner.html', 'index.html', 'css/echoes.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', ...['anya', 'leela', 'man', 'rohan', 'seller', 'vikram'].flatMap(n => [`models/${n}.bin`, `models/${n}.webp`]), ...['particles', 'figure', 'case', 'puzzles', 'puzzles-washroom', 'puzzles-lobby', 'scene-dinner', 'scene-sighting', 'scene-washroom', 'scene-lobby', 'sound', 'app', 'app-dinner', 'app-washroom', 'app-lobby'].map(n => `js/${n}.js`)];
+const FILES = ['lobby.html', 'office.html', 'washroom.html', 'dinner.html', 'index.html', 'css/echoes.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', ...['anya', 'kabir', 'leela', 'man', 'nandini', 'rohan', 'sameer', 'seller', 'vikram'].flatMap(n => [`models/${n}.bin`, `models/${n}.webp`]), ...['particles', 'figure', 'case', 'puzzles', 'puzzles-washroom', 'puzzles-lobby', 'puzzles-office', 'scene-dinner', 'scene-sighting', 'scene-washroom', 'scene-lobby', 'scene-office', 'sound', 'app', 'app-dinner', 'app-washroom', 'app-lobby', 'app-office'].map(n => `js/${n}.js`)];
 
 // Some hosts forward dinner.html to /dinner. A forwarded copy can't be shown as a page later, so save it as an ordinary one.
 const plain = async r => r.redirected ? new Response(await r.blob(), { headers: r.headers }) : r;

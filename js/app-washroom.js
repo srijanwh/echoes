@@ -215,7 +215,7 @@
   const rings = [0, 0, 0], wheels = rings.map((_, i) => { const d = document.createElement('div'), n = document.createElement('output'), turn = by => () => { rings[i] = (rings[i] + by + 10) % 10; n.textContent = rings[i]; $('pmsg').textContent = ''; sound.tap(0, .15); }, place = ['First', 'Second', 'Third'][i]; n.textContent = 0; d.append(button('▲', turn(1), place + ' ring up'), n, button('▼', turn(-1), place + ' ring down')); return d; });
   $('rings').replaceChildren(...wheels);
   $('turn').onclick = () => {
-    const left = Math.ceil((G.wait - Date.now()) / 1000); if (left > 0) { $('pmsg').textContent = `Wait ${left} seconds.`; return; }
+    const left = Math.ceil((G.wait - Date.now()) / 1000); if (left > 0) { $('pmsg').textContent = `Wait ${left} ${left === 1 ? "second" : "seconds"}.`; return; }
     if (rings.join() === S.P.code.join()) { stage(1); find('slip'); openPanel('slip'); return; }
     G.wait = Date.now() + 5000; G.slips++; sound.chime('wrong'); $('pmsg').textContent = 'No.'; shake();
   };

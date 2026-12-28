@@ -180,7 +180,7 @@
   const closePanel = () => { if (!G.panel) return; G.panel = ''; $('panel').hidden = true; $('bottom').hidden = !placed(); orbit.goal = null; };
   $('pclose').onclick = closePanel;
   const shake = () => { if (!calm) $('panel').animate([0, -7, 6, -4, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 300, easing: 'ease-out' }); };
-  const held = () => { const left = Math.ceil((G.wait - Date.now()) / 1000); if (left > 0) $('pmsg').textContent = `Wait ${left} seconds.`; return left > 0; };
+  const held = () => { const left = Math.ceil((G.wait - Date.now()) / 1000); if (left > 0) $('pmsg').textContent = `Wait ${left} ${left === 1 ? "second" : "seconds"}.`; return left > 0; };
   const no = () => { G.wait = Date.now() + 5000; G.slips++; sound.chime('wrong'); $('pmsg').textContent = 'No.'; shake(); };
 
   // The key board: choose a key, then the hook to hang it on
