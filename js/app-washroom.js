@@ -229,7 +229,7 @@
   // ---- Every frame ----
   const REST = V(0, 1.25, .3), look = REST.clone(), pv = V(0, 0, 0), qy = new THREE.Quaternion(), hm = new THREE.Matrix4(); let last = performance.now();
   const frame = (now, xr) => {
-    const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; const before = G.t, ar = inAR();
+    const dt = Math.max(0, Math.min(.05, (now - last) / 1000 || 0)); last = now; const before = G.t, ar = inAR();
     if (G.playing && G.stage < 2 && G.mode !== 'setup') {
       G.t += dt; if (G.t >= S.duration) G.t = 0;
       if (placed() && G.t > before) {

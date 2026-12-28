@@ -187,7 +187,7 @@
   };
   const frame = now => {
     requestAnimationFrame(frame);
-    const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now;
+    const raw = Math.max(0, (now - last) / 1000), dt = Math.min(.05, raw); last = now;
     if (!document.hidden && raw < .25 && now > 2500) { frames++; slow += raw; if (frames === 50) { if (slow / frames > .042) thin(); frames = slow = 0; } }
 
     const before = G.t;

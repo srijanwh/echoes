@@ -252,7 +252,7 @@
   // ---- Every frame ----
   const look = V(0, .95, .55), pv = V(0, 0, 0), qy = new THREE.Quaternion(), ps = V(1, 1, 1), hm = new THREE.Matrix4(); let last = performance.now(), lostAt = 0, tracked = false;
   const frame = (now, xr) => {
-    const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; const before = G.t, ar = inAR();
+    const dt = Math.max(0, Math.min(.05, (now - last) / 1000 || 0)); last = now; const before = G.t, ar = inAR();
     if (G.playing && !G.solved && G.mode !== 'setup') {
       G.t += dt; if (G.t >= S.duration) G.t = 0;
       if (placed() && G.t > before) for (const k of S.taps) if (k > before && k <= G.t) { const p = S.root.localToWorld(S.anya.group.position.clone()), v = p.project(view()); sound.tap(v.z < 1 ? v.x : -v.x, .22); }

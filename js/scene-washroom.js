@@ -114,7 +114,7 @@
     // Where a line of sight meets the glass, from -1 to 1 each way, or null when it misses.
     S.touch = (o, d) => { const a = wall.worldToLocal(o.clone()), b = wall.worldToLocal(o.clone().add(d)).sub(a); if (b.z > -1e-4 || a.z < 0) return null; const k = -a.z / b.z, u = (a.x + b.x * k) / (M.width / 2), v = (a.y + b.y * k) / (M.height / 2); return u * u + v * v < 1 ? [u, v] : null; };
     S.update = (t, now) => {
-      const H = S.basinY, f = Math.min(path.length - 1.001, t / DT), i = Math.floor(f), a = path[i], b = path[i + 1], q = a.map((v, n) => v + (b[n] - v) * (f - i));
+      const H = S.basinY, f = Math.max(0, Math.min(path.length - 1.001, t / DT)), i = Math.floor(f), a = path[i], b = path[i + 1], q = a.map((v, n) => v + (b[n] - v) * (f - i));
       const hook = sm(4.4, 5, t) * (1 - sm(19.6, 20.3, t)), held = t < 5.05 || t > 19.6, wash = sm(5.2, 6, t) * (1 - sm(9.6, 10.3, t)), lean = sm(15.9, 16.7, t) * (1 - sm(18.4, 19.2, t));
       let hit = 0; for (const k of KNOCKS) hit = Math.max(hit, 1 - Math.min(1, Math.abs(t - k) / .13)); const knock = sm(10.7, 11.4, t) * (1 - sm(15.3, 15.9, t));
       man.fade.value = sm(.1, 1.3, t) * (1 - sm(21.8, 24.6, t)); man.veil.value = 1; man.peel.value = man.tint.value = 0; man.place(q[0], q[1], q[2]); const seen = man.fade.value > .01;
