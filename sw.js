@@ -1,7 +1,8 @@
 // Keeps the whole game on the phone, so it opens with no cable and no internet.
-const STORE = 'echoes-v4', THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';
+const STORE = 'echoes-v5', THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';
 const FONTS = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Atkinson+Hyperlegible:wght@400;700&display=swap';
-const FILES = ['dinner.html', 'index.html', 'css/echoes.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', ...['anya', 'leela', 'man', 'seller'].flatMap(n => [`models/${n}.bin`, `models/${n}.webp`]), ...['particles', 'figure', 'case', 'puzzles', 'scene-dinner', 'scene-sighting', 'sound', 'app', 'app-dinner'].map(n => `js/${n}.js`)];
+const HAND = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap';
+const FILES = ['washroom.html', 'dinner.html', 'index.html', 'css/echoes.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', ...['anya', 'leela', 'man', 'seller'].flatMap(n => [`models/${n}.bin`, `models/${n}.webp`]), ...['particles', 'figure', 'case', 'puzzles', 'scene-dinner', 'scene-sighting', 'scene-washroom', 'sound', 'app', 'app-dinner', 'app-washroom'].map(n => `js/${n}.js`)];
 
 // Some hosts forward dinner.html to /dinner. A forwarded copy can't be shown as a page later, so save it as an ordinary one.
 const plain = async r => r.redirected ? new Response(await r.blob(), { headers: r.headers }) : r;
@@ -9,8 +10,8 @@ const plain = async r => r.redirected ? new Response(await r.blob(), { headers: 
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(STORE);
   await Promise.all([...FILES, THREE_URL].map(async f => { const r = await fetch(f, { cache: 'reload', mode: 'cors' }); if (!r.ok) throw new Error(f); await c.put(f, await plain(r)); }));
-  try { // fonts are nice to have: the game still works without them
-    const css = await fetch(FONTS); await c.put(FONTS, css.clone());
+  for (const page of [FONTS, HAND]) try { // fonts are nice to have: the game still works without them
+    const css = await fetch(page); await c.put(page, css.clone());
     const urls = [...(await css.text()).matchAll(/url\((https:[^)]+)\)/g)].map(m => m[1]);
     await Promise.all(urls.map(async u => c.put(u, await fetch(u))));
   } catch (err) {}

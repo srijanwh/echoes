@@ -122,6 +122,8 @@ window.Echo = window.Echo || {};
     uThin: { value: 1 },        // makes points larger when fewer are drawn
     uShimmer: { value: 1 },
     uAR: { value: 0 },          // 1 = drawn over the camera, so points also cover a little of what is behind
+    uGlassM: { value: new THREE.Matrix4() },  // world to mirror space, for things seen only in a mirror
+    uGlassR: { value: new THREE.Vector2(.25, .29) },
     uLamps: { value: [] },
     uLampCol: { value: [] }
   };

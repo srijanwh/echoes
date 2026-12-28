@@ -78,10 +78,14 @@
       vW = w.xyz; vN = normalize(mat3(modelMatrix) * n); gl_Position = projectionMatrix * viewMatrix * w;
     }`;
   const KEEP = `
-    uniform sampler2D uMap; uniform float uClock, uFade, uPeel, uMirror; varying vec3 vW, vN, vR; varying vec2 vUv; varying vec4 vM; varying float vG;
+    uniform sampler2D uMap; uniform float uClock, uFade, uPeel, uMirror, uGlass; uniform mat4 uGlassM; uniform vec2 uGlassR; varying vec3 vW, vN, vR; varying vec2 vUv; varying vec4 vM; varying float vG;
     ${NOISE}
     float edge = 0.;
     vec2 keep(){
+      if (uGlass > .5) { // a reflection exists only where the line of sight goes through the glass
+        vec3 e = (uGlassM * vec4(cameraPosition, 1.)).xyz, q = (uGlassM * vec4(vW, 1.)).xyz; if (e.z < 0. || q.z > 0.) discard;
+        vec2 at = mix(e, q, e.z / (e.z - q.z)).xy / uGlassR; if (dot(at, at) > .97) discard;
+      }
       vec2 t = vec2(.8, 1.);
       #ifdef SKIN
         t = texture2D(uMap, vUv).rg; bool card = abs(vM.x - 2.) < .5 || abs(vM.x - 6.) < .5; if (!card) t.g = 1.; if (t.g < (vM.x > 5. ? .25 : .4)) discard;
@@ -117,7 +121,7 @@
       // Ghosts thin out towards the ground.
       float legs = mix(1., smoothstep(-.05, .62, vR.y + (mist - .5) * .3), uLegs); a *= mix(.12, 1., legs); c *= mix(.3, 1., legs);
       // A face nobody can make out.
-      if (uVeil > .5 && vM.w > .5 && part != 4) { c = c * .06 + glow * f * .22 + vec3(.012, .02, .02); a = .97; }
+      if (uVeil > .5 && vM.w > .5 && part != 4) { c = vec3(.012, .02, .02) + glow * smoothstep(.62, 1., f) * .12; a = .97; }
       c += glow * edge * 2.2;
       float out1 = uDim * (part == 2 || part == 6 ? smoothstep(.25, .75, t.g) : 1.);
       gl_FragColor = vec4(c * (1. + uAR * .12) * out1 * mix(1., a, .3), a * out1);
@@ -133,7 +137,7 @@
     vertexShader: BODY + 'void main(){ body(); }', fragmentShader: depth ? KEEP + 'void main(){ keep(); gl_FragColor = vec4(0.); }' : o.puff ? HALO : FRAG,
     uniforms: Object.assign({}, shared, {
       uMap: { value: o.tex || null }, uFade: o.fade || { value: 1 }, uPeel: o.peel || { value: 0 }, uTintMix: o.tint || { value: 0 }, uGrip: o.grip || { value: new THREE.Vector2() },
-      uAmb: { value: o.amb ?? .22 }, uTint: { value: new THREE.Color(1, .2, .13) }, uVeil: { value: o.veil ? 1 : 0 }, uDim: { value: o.dim ?? 1 }, uMirror: { value: o.mirror ? 1 : 0 }, uLegs: { value: o.legs ?? 0 }, uPuff: { value: o.puff || 0 }, uPale: { value: o.pale ?? .72 },
+      uAmb: { value: o.amb ?? .22 }, uTint: { value: new THREE.Color(1, .2, .13) }, uGlass: { value: o.glass ? 1 : 0 }, uVeil: o.veil && o.veil.value != null ? o.veil : { value: o.veil ? 1 : 0 }, uDim: { value: o.dim ?? 1 }, uMirror: { value: o.mirror ? 1 : 0 }, uLegs: { value: o.legs ?? 0 }, uPuff: { value: o.puff || 0 }, uPale: { value: o.pale ?? .72 },
       uCol: { value: (o.cols || Array(8).fill(o.col || [1, .9, .75])).map(c => V(...c)) }, uGlow: { value: V(...(o.glow || [.5, .75, .68])) }
     }, o.skin ? { uB: o.skin } : {}),
     transparent: true, depthWrite: depth, colorWrite: !depth, polygonOffset: depth, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
@@ -162,26 +166,28 @@
 
   // The cane: top at the origin, tip at y = -CANE_LEN.
   class Hook extends THREE.Curve { getPoint(t, v = V(0, 0, 0)) { const L = CANE_LEN; if (t < .7) return v.set(0, -L + t / .7 * L, 0); const a = (t - .7) / .3 * Math.PI * 1.05; return v.set(0, Math.sin(a) * .05, .05 - Math.cos(a) * .05); } }
-  const caneMesh = (o, mirror) => {
-    const g = new THREE.Group(); g.add(solid(new THREE.TubeGeometry(new Hook(), 60, .0125, 10), { col: o.cane, glow: [1, .8, .5], amb: .75, mirror, dim: mirror ? .35 : 1 }));
-    g.add(solid(new THREE.CylinderGeometry(.0165, .0165, .045, 14).translate(0, -.1, 0), { col: [1.5, 1.5, 1.4], glow: [1, 1, 1], amb: 1, mirror, dim: mirror ? .35 : 1 })); g.matrixAutoUpdate = false; return g;
+  const caneMesh = (o, mirror, glass) => {
+    const g = new THREE.Group(); g.add(solid(new THREE.TubeGeometry(new Hook(), 60, .0125, 10), { col: o.cane, glow: [1, .8, .5], amb: .75, mirror, glass, dim: mirror ? .35 : 1 }, glass ? .6 : 2));
+    g.add(solid(new THREE.CylinderGeometry(.0165, .0165, .045, 14).translate(0, -.1, 0), { col: [1.5, 1.5, 1.4], glow: [1, 1, 1], amb: 1, mirror, glass, dim: mirror ? .35 : 1 }, glass ? .6 : 2)); g.matrixAutoUpdate = false; return g;
   };
+  const setCane = (g, top, bottom) => g.matrix.copy(frame(top, bottom, V(1, 0, 0)));
 
   // colours: skin, cloth, hair, coat, hat, eyes, brows, shoes
   class Figure {
     constructor(o) {
       const p = people[o.person], id = () => new THREE.Matrix4(); this.rig = p.rig; this.restInv = p.restInv; this.geo = p.geo; this.bare = p.solid;
       this.bones = { value: p.restInv.map(id) }; this.fade = { value: 1 }; this.peel = { value: 0 }; this.tint = { value: 0 }; this.grip = { value: new THREE.Vector2() };
-      this.group = new THREE.Group(); this.canes = [];
+      this.veil = { value: o.veil ? 1 : 0 }; this.group = new THREE.Group(); this.canes = [];
       const c = Object.assign({ skin: [1, .84, .7], cloth: [.6, .6, .6], hair: [.32, .22, .17], coat: [.8, .68, .52], hat: [.62, .52, .4], eyes: [1.3, 1.25, 1.15], brows: [.1, .07, .06], shoes: [.28, .24, .22] }, o.cols);
-      const u = { skin: this.bones, tex: p.tex, fade: this.fade, peel: this.peel, tint: this.tint, grip: this.grip, cols: [c.skin, c.cloth, c.hair, c.coat, c.hat, c.eyes, c.brows, c.shoes], glow: o.glow, amb: o.amb, veil: o.veil, legs: o.legs ?? .75, pale: o.pale };
+      const u = { skin: this.bones, tex: p.tex, fade: this.fade, peel: this.peel, tint: this.tint, grip: this.grip, cols: [c.skin, c.cloth, c.hair, c.coat, c.hat, c.eyes, c.brows, c.shoes], glow: o.glow, amb: o.amb, veil: this.veil, legs: o.legs ?? .75, pale: o.pale };
       if (!o.flat) for (const puff of [.022]) { const m = new THREE.Mesh(p.geo, ghost({ ...u, puff })); m.material.side = THREE.FrontSide; m.frustumCulled = false; m.renderOrder = 1.5; this.group.add(m); }
       this.group.add(solid(p.geo, u)); if (!o.flat) this.group.add(dust(p, u, o.dust ?? 700, o.dustCol || [1, .85, .6]));
       if (o.cane) { const k = caneMesh(o); this.canes.push(k); this.group.add(k); }
+      if (o.glass) { this.glass = new THREE.Group(); this.glass.add(solid(p.geo, { ...u, glass: 1, legs: 0 }, .6)); if (o.cane) { const k = caneMesh(o, 0, 1); this.canes.push(k); this.glass.add(k); } }
       if (o.reflect) { this.mirror = new THREE.Group(); this.mirror.add(solid(p.geo, { ...u, mirror: 1, dim: .3, legs: 0 }, 1)); if (o.cane) { const k = caneMesh(o, 1); this.canes.push(k); this.mirror.add(k); } }
     }
     place(x, z, heading, scale = 1, y = 0) {
-      for (const [g, s] of [[this.group, 1], [this.mirror, -1]]) if (g) { g.position.set(x, y * s, z); g.rotation.y = heading; g.scale.set(scale, scale * s, scale); }
+      for (const [g, s] of [[this.group, 1], [this.glass, 1], [this.mirror, -1]]) if (g) { g.position.set(x, y * s, z); g.rotation.y = heading; g.scale.set(scale, scale * s, scale); }
     }
     pose(j) {
       matrices(j).forEach((m, i) => this.bones.value[i].multiplyMatrices(m, this.restInv[i])); this.j = j; this.geo.setDrawRange(0, this.peel.value >= 1 ? this.bare : Infinity); this.grip.value.set(j.gripL || 0, j.gripR || 0);
@@ -240,5 +246,5 @@
     }, extra));
   };
 
-  Object.assign(Echo, { Figure, stance, walk, stroll, V, sm, STRIDE: .82, loadPeople, people, solid });
+  Object.assign(Echo, { Figure, stance, walk, stroll, V, sm, STRIDE: .82, loadPeople, people, solid, caneMesh, setCane, CANE_LEN });
 })();

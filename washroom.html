@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Echoes: the mirror</title>
+<meta name="claude:search" content="The last augmented reality scene of a detective game. The player marks a real washroom mirror with a phone, then a ghost washes his hands at it. Watch, collect evidence, solve the mirror and name the killer. Also viewable as plain 3D.">
+<link rel="icon" href="icon-192.png">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#050b0b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
+<link rel="stylesheet" href="css/echoes.css">
+<style>
+#ui{position:fixed;inset:0;pointer-events:none}
+#ui>*{pointer-events:auto}
+#ui #top,#ui #marks,#ui #aim{pointer-events:none}
+#marks button{pointer-events:auto}
+#marks .far i{border-color:var(--ink);background:none;box-shadow:none;opacity:.75}
+.ar #top{background:linear-gradient(#050b0b99,transparent)}
+.ar #bottom{background:linear-gradient(transparent,#050b0bb3 50%)}
+#aim{position:fixed;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border:2.5px solid var(--ink);border-radius:50%;opacity:.5}
+#aim::after{content:'';position:absolute;inset:10px;border-radius:50%;background:var(--ink)}
+#aim.ok{opacity:1;border-color:var(--lamp)}#aim.ok::after{background:var(--lamp)}
+#setup{position:fixed;left:0;right:0;bottom:0;max-width:652px;margin:auto;padding:20px 16px calc(18px + env(safe-area-inset-bottom));background:var(--panel);border-radius:20px 20px 0 0}
+#setup h2{font-size:25px;margin-bottom:6px}
+#setup .row{display:flex;gap:12px;margin-top:16px}
+#setup .row .btn:first-child{flex:1}
+#setup svg{float:right;width:84px;height:104px;margin:0 0 6px 14px}
+#warn{color:var(--lamp);margin-top:8px}
+#exit{white-space:nowrap;padding:0 16px;width:auto;border-radius:22px;font-weight:700}
+#panel{position:fixed;left:0;right:0;bottom:0;max-width:652px;margin:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom));background:var(--panel);border-radius:20px 20px 0 0}
+#panel .head{align-items:center;margin-bottom:12px}#panel h2{font-size:23px}
+#pmsg{color:var(--lamp);text-align:center;min-height:24px;margin:8px 0}
+#tap{position:fixed;inset:0;touch-action:none}
+#name{min-height:44px;margin-bottom:12px;text-align:center;border-bottom:3px solid var(--soft);font:700 38px/1.1 Caveat,cursive;letter-spacing:.04em;overflow-wrap:anywhere}
+.keys{display:flex;justify-content:center;gap:5px;margin-bottom:7px}.keys button{flex:0 1 54px;height:48px;border-radius:10px;background:#1c2d2a;font-size:19px;font-weight:700}.keys button:active{background:#34504a}.keys .wide{flex-basis:76px}
+#write{width:100%;font-variant-numeric:tabular-nums}
+#story p{margin-bottom:12px}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="A figure made of light at a washroom mirror. Drag to look around, and tap things to touch them."></canvas>
+<div id="ui">
+<div id="tap" hidden></div>
+<div id="marks"></div>
+<div id="aim" hidden></div>
+
+<header id="top" hidden>
+  <div><div id="clock">9:30:02 pm</div><p>The mirror</p></div>
+  <div class="tools">
+    <button class="round" id="dim" aria-label="Darken the room" aria-pressed="true" hidden><svg viewBox="0 0 24 24"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/></svg></button>
+    <button class="round" id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path id="waves" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></button>
+    <button class="round" id="exit">Leave</button>
+  </div>
+</header>
+
+<section id="setup" hidden>
+  <svg viewBox="0 0 84 104" aria-hidden="true"><g fill="none" stroke="#a9bbb3" stroke-width="2"><path d="M4 92V22h20v70"/><ellipse cx="50" cy="36" rx="12" ry="15"/><path d="M36 62h28q-2 14-14 14T36 62M47 76v16h6V76"/><path d="M76 8v84" /><path d="M2 92h80" stroke-width="3"/></g><g id="dots"></g></svg>
+  <h2 id="stitle"></h2><p id="stext"></p><p id="warn" aria-live="polite"></p>
+  <div class="row"><button class="btn" id="mark">Mark</button><button class="btn quiet" id="back">Back</button></div>
+</section>
+
+<section id="card" hidden aria-live="polite">
+  <div><h2 id="cname"></h2><p id="cnote"></p></div>
+  <button class="round" id="cclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</section>
+
+<footer id="bottom" hidden>
+  <p id="said" aria-live="polite"></p>
+  <div class="time">
+    <button class="round" id="play" aria-label="Pause"><svg viewBox="0 0 24 24"><path id="picon" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button>
+    <input type="range" id="scrub" min="0" max="26" step="0.02" value="0" aria-label="Move through time">
+    <button id="file">Case file 0/3</button>
+  </div>
+</footer>
+
+<section id="panel" hidden role="dialog" aria-labelledby="ptitle">
+  <div class="head"><h2 id="ptitle"></h2><button class="round" id="pclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div id="name" aria-live="polite"></div>
+  <div id="keys"></div>
+  <p id="pmsg" aria-live="polite"></p>
+  <button class="btn" id="write" disabled>Write it on the mirror</button>
+</section>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-labelledby="sheettitle"><div>
+  <div class="head"><h2 id="sheettitle">Case file</h2>
+    <button class="round" id="sclose" aria-label="Close case file"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <ul id="list"></ul>
+  <h3>Suspects</h3><p class="soft">Tap a name to cross it out.</p>
+  <ul id="people"></ul>
+</div></div>
+
+<div class="sheet" id="end" hidden role="dialog" aria-labelledby="endtitle"><div>
+  <p class="soft">Case closed</p>
+  <h2 id="endtitle"></h2>
+  <div id="story"></div>
+  <div class="stat"><div><strong id="stime">0:00</strong><span>to solve</span></div><div><strong id="swrong">0</strong><span>wrong names</span></div></div>
+  <div class="acts"><button class="btn quiet" id="again">Play again</button></div>
+</div></div>
+
+<main id="intro">
+  <h1>The mirror</h1>
+  <p>9:30 pm. Nine minutes after he passed the restaurant, the man in the coat came in here to wash.</p>
+  <p id="how">He can’t see you.</p>
+  <div class="acts"><button class="btn" id="goar" hidden>Start in this room</button><button class="btn" id="go" disabled>Building the echo…</button></div>
+  <small id="arnote"></small>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/figure.js"></script>
+<script src="js/case.js"></script>
+<script src="js/scene-washroom.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/app-washroom.js"></script>
+</body>
+</html>

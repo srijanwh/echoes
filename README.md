@@ -4,6 +4,7 @@ A murder mystery played in AR, in the browser. Static site: three.js, WebXR, no 
 
 - `/`: the street, 9:10 pm
 - `/dinner.html`: the dinner, 9:15 pm (AR in Chrome on Android, 3D everywhere else)
+- `/washroom.html`: the mirror, 9:30 pm (AR in Chrome on Android, 3D everywhere else)
 
 Run it locally with `python -m http.server 8123` in this folder.
 
