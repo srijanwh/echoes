@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Echoes: the dinner</title>
+<meta name="claude:search" content="An augmented reality detective scene. The player marks a real table and doorway with a phone, then two ghosts have dinner at that table. Walk around them, collect evidence, move through time and solve three puzzles that lead to the next place. Also viewable as plain 3D.">
+<link rel="icon" href="icon-192.png">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#050b0b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="css/echoes.css">
+<style>
+#ui{position:fixed;inset:0;pointer-events:none}
+#ui>*{pointer-events:auto}
+#ui #top,#ui #marks,#ui #aim{pointer-events:none}
+#marks button{pointer-events:auto}
+#marks .far i{border-color:var(--ink);background:none;box-shadow:none;opacity:.75}
+.ar #top{background:linear-gradient(#050b0b99,transparent)}
+.ar #bottom{background:linear-gradient(transparent,#050b0bb3 50%)}
+#aim{position:fixed;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border:2.5px solid var(--ink);border-radius:50%;opacity:.5}
+#aim::after{content:'';position:absolute;inset:10px;border-radius:50%;background:var(--ink)}
+#aim.ok{opacity:1;border-color:var(--lamp)}#aim.ok::after{background:var(--lamp)}
+#setup{position:fixed;left:0;right:0;bottom:0;max-width:652px;margin:auto;padding:20px 16px calc(18px + env(safe-area-inset-bottom));background:var(--panel);border-radius:20px 20px 0 0}
+#setup h2{font-size:25px;margin-bottom:6px}
+#setup .row{display:flex;gap:12px;margin-top:16px}
+#setup .row .btn:first-child{flex:1}
+#setup svg{float:right;width:84px;height:104px;margin:0 0 6px 14px}
+#warn{color:var(--lamp);margin-top:8px}
+#exit{white-space:nowrap;padding:0 16px;width:auto;border-radius:22px;font-weight:700}
+#panel{position:fixed;left:0;right:0;bottom:0;max-width:652px;margin:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom));background:var(--panel);border-radius:20px 20px 0 0}
+#panel .head{align-items:center;margin-bottom:12px}#panel h2{font-size:23px}
+#pmsg{color:var(--lamp);text-align:center;min-height:24px;margin-top:10px}
+#dots4{display:flex;justify-content:center;gap:18px;margin:2px 0 16px}#dots4 i{width:15px;height:15px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--soft)}#dots4 .on{background:var(--ink);box-shadow:none}
+#keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:330px;margin:auto}#keypad button,#keys button{min-height:52px;border-radius:14px;background:#1c2d2a;font-size:22px;font-weight:700}#keypad button:active,#keys button:active{background:#34504a}
+#pphone{display:flex;gap:18px;align-items:flex-start}#photo{flex:none;width:132px;border-radius:14px}#pphone b{display:inline-block;margin-right:10px}#pphone time{color:var(--soft)}#pphone p{margin-top:8px;padding:12px 14px;border-radius:4px 16px 16px 16px;background:#1c2d2a}
+#pdial{display:flex;gap:20px;align-items:center;justify-content:center}#dialface{flex:none;width:min(200px,50vw);touch-action:none;cursor:grab}#dialface circle{fill:#140d08;stroke:#b98a4c;stroke-width:3}#dialface .hub{fill:var(--lamp);stroke:none}#dialface line{stroke:#f6e3c0;stroke-width:3}#dialface path{stroke:var(--lamp);stroke-linecap:round;stroke-width:5}#dh path{stroke-width:8}
+#pdial>div{display:grid;gap:12px;flex:0 1 200px}#dtime{font:600 40px/1 Fraunces,Georgia,serif;font-variant-numeric:tabular-nums;text-align:center}#pdial .two{display:flex;gap:10px}#pdial .two .btn{flex:1;font-size:22px;padding:0}#dset{padding:0 12px}
+#slots{display:flex;justify-content:center;gap:6px;margin-bottom:14px}#slots i{flex:0 1 40px;height:46px;display:grid;place-items:center;border-bottom:3px solid var(--soft);font:600 28px/1 Fraunces,Georgia,serif}
+#keys{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}#wundo{width:100%}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Two figures made of light at a dinner table. Drag to walk around them."></canvas>
+<div id="ui">
+<div id="marks"></div>
+<div id="aim" hidden></div>
+
+<header id="top" hidden>
+  <div><div id="clock">9:15:04 pm</div><p>The dinner</p></div>
+  <div class="tools">
+    <button class="round" id="dim" aria-label="Darken the room" aria-pressed="true" hidden><svg viewBox="0 0 24 24"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/></svg></button>
+    <button class="round" id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path id="waves" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></button>
+    <button class="round" id="exit">Leave</button>
+  </div>
+</header>
+
+<section id="setup" hidden>
+  <svg viewBox="0 0 84 104" aria-hidden="true"><rect x="20" y="8" width="44" height="76" rx="6" fill="none" stroke="#a9bbb3" stroke-width="2"/><path d="M8 100H76" stroke="#a9bbb3" stroke-width="3"/><text x="42" y="96" text-anchor="middle" font-size="9" fill="#a9bbb3">TV</text><g id="dots"></g></svg>
+  <h2 id="stitle"></h2><p id="stext"></p><p id="warn" aria-live="polite"></p>
+  <div class="row"><button class="btn" id="mark">Mark</button><button class="btn quiet" id="back">Back</button></div>
+</section>
+
+<section id="card" hidden aria-live="polite">
+  <div><h2 id="cname"></h2><p id="cnote"></p></div>
+  <button class="round" id="cclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</section>
+
+<footer id="bottom" hidden>
+  <p id="said" aria-live="polite"></p>
+  <div class="time">
+    <button class="round" id="play" aria-label="Pause"><svg viewBox="0 0 24 24"><path id="picon" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button>
+    <input type="range" id="scrub" min="0" max="30" step="0.02" value="0" aria-label="Move through time">
+    <button id="file">Case file 1/6</button>
+  </div>
+</footer>
+
+<section id="panel" hidden role="dialog" aria-labelledby="ptitle">
+  <div class="head"><h2 id="ptitle"></h2><button class="round" id="pclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div id="pcode"><div id="dots4"></div><div id="keypad"></div></div>
+  <div id="pphone"><canvas id="photo" width="350" height="760" role="img" aria-label="A photo of a railway platform from Sameer, 8:18 pm"></canvas><div><b>Sameer</b><time>9:25 pm</time><p>Vikram walked past your door four minutes ago. He didn’t even look in.</p></div></div>
+  <div id="pdial"><svg id="dialface" viewBox="-100 -100 200 200" aria-hidden="true"><circle r="96"/><g id="ticks"></g><g id="dh"><path d="M0 8V-46"/></g><g id="dm"><path d="M0 10V-72"/></g><circle r="5" class="hub"/></svg>
+    <div><output id="dtime">12:00</output><div class="two"><button class="btn quiet" id="dless" aria-label="One minute back">−</button><button class="btn quiet" id="dmore" aria-label="One minute forward">+</button></div><button class="btn" id="dset">Set the clock</button></div></div>
+  <div id="pword"><div id="slots"></div><div id="keys"></div><button class="btn quiet" id="wundo">Undo</button></div>
+  <p id="pmsg" aria-live="polite"></p>
+</section>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-labelledby="sheettitle"><div>
+  <div class="head"><h2 id="sheettitle">Case file</h2>
+    <button class="round" id="sclose" aria-label="Close case file"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <ul id="list"></ul>
+  <h3>Suspects</h3><p class="soft">Tap a name to cross it out.</p>
+  <ul id="people"></ul>
+</div></div>
+
+<div class="sheet" id="end" hidden role="dialog" aria-labelledby="endtitle"><div>
+  <p class="soft">The next echo is here</p>
+  <h2 id="endtitle"></h2>
+  <p>Go there and find the sticker.</p>
+  <div class="stat"><div><strong id="stime">0:00</strong><span>to solve</span></div><div><strong id="swrong">0</strong><span>wrong tries</span></div></div>
+  <button class="btn" id="again">Play again</button>
+</div></div>
+
+<main id="intro">
+  <h1>The dinner</h1>
+  <p>9:15 pm. Five minutes after the man in the street walked away, two women met at this table. Leela, a collector, had been waiting. Anya, Vikram’s sister, came in from the rain.</p>
+  <p id="how">Walk around them. They can’t see you.</p>
+  <div class="acts"><button class="btn" id="goar" hidden>Start in this room</button><button class="btn" id="go" disabled>Building the echo…</button></div>
+  <small id="arnote"></small>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/figure.js"></script>
+<script src="js/case.js"></script>
+<script src="js/puzzles.js"></script>
+<script src="js/scene-dinner.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/app-dinner.js"></script>
+</body>
+</html>
