@@ -37,6 +37,9 @@
 #name{min-height:44px;margin-bottom:12px;text-align:center;border-bottom:3px solid var(--soft);font:700 38px/1.1 Caveat,cursive;letter-spacing:.04em;overflow-wrap:anywhere}
 .keys{display:flex;justify-content:center;gap:5px;margin-bottom:7px}.keys button{flex:0 1 54px;height:48px;border-radius:10px;background:#1c2d2a;font-size:19px;font-weight:700}.keys button:active{background:#34504a}.keys .wide{flex-basis:76px}
 #write{width:100%;font-variant-numeric:tabular-nums}
+#turn{width:100%}#panel:has(#plock[hidden]) #turn,#panel:has(#pname[hidden]) #write{display:none}
+#rings{display:flex;justify-content:center;gap:14px}#rings div{display:grid;justify-items:center;border-radius:16px;background:#1c2d2a}#rings button{width:72px;height:50px;font-size:17px;color:var(--soft)}#rings output{font:600 44px/1.1 Fraunces,Georgia,serif;font-variant-numeric:tabular-nums}
+#slip{display:block;width:100%;border-radius:6px}
 #story p{margin-bottom:12px}
 </style>
 </head>
@@ -72,16 +75,17 @@
   <div class="time">
     <button class="round" id="play" aria-label="Pause"><svg viewBox="0 0 24 24"><path id="picon" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button>
     <input type="range" id="scrub" min="0" max="26" step="0.02" value="0" aria-label="Move through time">
-    <button id="file">Case file 0/3</button>
+    <button id="file">Case file 0/4</button>
   </div>
 </footer>
 
 <section id="panel" hidden role="dialog" aria-labelledby="ptitle">
   <div class="head"><h2 id="ptitle"></h2><button class="round" id="pclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <div id="name" aria-live="polite"></div>
-  <div id="keys"></div>
+  <div id="plock" hidden><div id="rings"></div></div>
+  <div id="pslip" hidden><canvas id="slip" width="880" height="380" role="img" aria-label="Four small drawings with a number under each"></canvas></div>
+  <div id="pname"><div id="name" aria-live="polite"></div><div id="keys"></div></div>
   <p id="pmsg" aria-live="polite"></p>
-  <button class="btn" id="write" disabled>Write it on the mirror</button>
+  <button class="btn" id="turn">Turn the band</button><button class="btn" id="write" disabled>Write it on the mirror</button>
 </section>
 
 <div class="sheet" id="sheet" hidden role="dialog" aria-labelledby="sheettitle"><div>
@@ -113,6 +117,7 @@
 <script src="js/particles.js"></script>
 <script src="js/figure.js"></script>
 <script src="js/case.js"></script>
+<script src="js/puzzles-washroom.js"></script>
 <script src="js/scene-washroom.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/app-washroom.js"></script>

@@ -1,4 +1,4 @@
-// The three puzzles in The Dinner: the broken picture, the locked phone and the clock on the wall.
+// The four puzzles in The Dinner: the broken picture, the locked phone, the clock on the wall and the back of the bill.
 (() => {
   const { Cloud, Figure, walk, V, sm, STRIDE, material, points, rnd, range, solid } = Echo;
   const GOLD = [1.5, 1.02, .55], PALE = [1.3, 1.15, .9];
@@ -42,8 +42,8 @@
         marks.forEach((s, i) => { const a = i / 12 * Math.PI * 2, X = px / 2 + Math.sin(a) * 262, Y = px / 2 - Math.cos(a) * 262; if (i === lit) { x.fillStyle = '#ffc27a'; x.beginPath(); x.arc(X, Y, 44, 0, 7); x.fill(); } x.fillStyle = i === lit ? '#1b0f05' : '#f6e3c0'; x.font = '600 58px Georgia, serif'; x.fillText(s, X, Y + 4); });
         for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, r = i % 5 ? 208 : 200; x.strokeStyle = '#b98a4c'; x.lineWidth = i % 5 ? 2 : 5; x.beginPath(); x.moveTo(px / 2 + Math.sin(a) * r, px / 2 - Math.cos(a) * r); x.lineTo(px / 2 + Math.sin(a) * 216, px / 2 - Math.cos(a) * 216); x.stroke(); }
         tx.needsUpdate = true; },
-      time(m) { hour.visible = true; hour.rotation.z = -m / 720 * Math.PI * 2; minute.rotation.z = -(m % 60) / 60 * Math.PI * 2; },
-      point(i) { hour.visible = false; minute.rotation.z = -i / 12 * Math.PI * 2; },   // one hand only, aimed at a letter
+      time(m) { hour.visible = minute.visible = true; hour.rotation.z = -m / 720 * Math.PI * 2; minute.rotation.z = -(m % 60) / 60 * Math.PI * 2; },
+      bare() { hour.visible = minute.visible = false; },   // letters only, no hands
       place(door) { g.position.set(door.x - .05, 1.62, door.z - 1.35); g.rotation.y = -Math.PI / 2; } };
     o.draw(); o.time(0); return o;
   };
@@ -55,6 +55,14 @@
     for (let i = 11; i > 0; i--) { s = (s * 1103515245 + 12345) >>> 0; const j = (s >>> 8) % (i + 1); [all[i], all[j]] = [all[j], all[i]]; }
     return all;
   };
+
+  // ---- 4. The back of the bill: one small clock face for each letter of the place, in reading order ----
+  const billBack = word => { const ring = letters(word), hours = [...word].map(l => ring.indexOf(l));
+    return (x, w, h) => {
+      const per = 3, rows = Math.ceil(hours.length / per), cell = Math.min(w * .92 / per, h * .92 / rows), r = cell * .37; x.fillStyle = '#eadbb9'; x.fillRect(0, 0, w, h); x.strokeStyle = '#3a2415'; x.lineCap = 'round';
+      hours.forEach((k, i) => { const cx = w / 2 + (i % per - (per - 1) / 2) * cell, cy = h / 2 + (Math.floor(i / per) - (rows - 1) / 2) * cell, a = k / 12 * Math.PI * 2, go = (t, from, to, width) => { x.lineWidth = r * width; x.beginPath(); x.moveTo(cx + Math.sin(t) * r * from, cy - Math.cos(t) * r * from); x.lineTo(cx + Math.sin(t) * r * to, cy - Math.cos(t) * r * to); x.stroke(); };
+        x.lineWidth = r * .07; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); for (let n = 0; n < 12; n++) go(n / 12 * Math.PI * 2, n % 3 ? .86 : .78, .92, n % 3 ? .04 : .08); go(0, 0, .72, .07); go(a, 0, .46, .14); });
+    }; };
 
   // ---- Whoever goes past the door ----
   const passer = root => {
@@ -69,5 +77,7 @@
       hide() { man.group.visible = false; } };
   };
 
-  Echo.puzzles = root => ({ code: 7 * 60 + 45, pass: 9 * 60 + 21, shards: shards(root, 7 * 60 + 45), clock: wallClock(root), passer: passer(root), word: Echo.NEXT.dinner.toUpperCase().replace(/[^A-Z]/g, ''), letters });
+  const WORD = Echo.NEXT.dinner.toUpperCase().replace(/[^A-Z]/g, '');
+  Echo.billBack = billBack(WORD);
+  Echo.puzzles = root => ({ billBack: Echo.billBack, code: 7 * 60 + 45, pass: 9 * 60 + 21, shards: shards(root, 7 * 60 + 45), clock: wallClock(root), passer: passer(root), word: WORD, letters });
 })();

@@ -15,7 +15,7 @@
   const veil = new THREE.Mesh(new THREE.SphereGeometry(25, 16, 12), new THREE.MeshBasicMaterial({ color: 0x020606, transparent: true, opacity: .58, side: THREE.BackSide, depthTest: false, depthWrite: false }));
   veil.renderOrder = -10; veil.frustumCulled = false; veil.visible = false; scene.add(veil);
 
-  const G = { mode: 'intro', t: 0, playing: true, found: ['cane'], stage: 0, stageAt: 0, wrong: 0, began: 0, solved: false, wait: 0, open: null, panel: '', pass: 0 }; // stage: 0 picture, 1 phone, 2 clock, 3 someone passes, 4 letters, 5 solved
+  const G = { mode: 'intro', t: 0, playing: true, found: ['cane'], stage: 0, stageAt: 0, wrong: 0, began: 0, solved: false, wait: 0, open: null, panel: '', pass: 0 }; // stage: 0 picture, 1 phone, 2 clock, 3 someone passes, 4 the bill and the letters, 5 solved
   const orbit = { yaw: -.5, pitch: .2, r: 3.3, goal: null };
   const placed = () => G.mode === 'play';
   const inAR = () => renderer.xr.isPresenting;
@@ -128,6 +128,7 @@
   const open = ev => {
     if (ev.id === 'clock') return openPanel(G.stage === 2 ? 'dial' : 'word');
     if (ev.id === 'passing') return walkPast();
+    if (ev.id === 'bill' && G.stage >= 4) { if (!G.found.includes('bill')) { G.found.push('bill'); sound.chime('found'); listOut(); } return openPanel('bill'); }
     if (ev.id === 'phone') { if (!G.found.includes('phone')) { G.found.push('phone'); sound.chime('found'); listOut(); } return openPanel(G.stage >= 2 ? 'phone' : 'code'); }
     if (ev.from != null && (G.t < ev.from || G.t > (ev.to ?? 99))) { G.t = ev.best; setPlay(false); }
     G.open = ev; $('cname').textContent = ev.name; $('cnote').textContent = ev.note; $('card').hidden = false; $('said').hidden = true;
@@ -152,16 +153,17 @@
 
   // ---- The puzzles ----
   const stage = n => {
-    G.stage = n; G.stageAt = performance.now(); S.unlock(n >= 2);
-    if (n < 4) { Z.clock.draw(); Z.clock.time(dial.m); } else ring12 = Z.letters(Z.word), keys();
+    G.stage = n; G.stageAt = performance.now(); S.unlock(n >= 2); S.turnBill(n >= 4);
+    if (n < 4) { Z.clock.draw(); Z.clock.time(dial.m); } else { ring12 = Z.letters(Z.word); keys(); Z.clock.draw(ring12); Z.clock.bare(); }
     listOut();
   };
-  const PANELS = { code: 'Leela’s phone', phone: 'Leela’s phone', dial: 'The clock', word: 'The clock' };
+  const PANELS = { code: 'Leela’s phone', phone: 'Leela’s phone', dial: 'The clock', word: 'The clock', bill: 'The back of the bill' };
   const openPanel = which => {
     closeCard(); G.panel = which; $('ptitle').textContent = PANELS[which]; $('pmsg').textContent = ''; for (const k in PANELS) $('p' + k).hidden = k !== which; $('panel').hidden = false; $('bottom').hidden = true;
     if (which === 'phone') { const c = $('photo'); S.photo(c.getContext('2d'), c.width, c.height); }
+    if (which === 'bill') { const c = $('back4'); Z.billBack(c.getContext('2d'), c.width, c.height); }
     if (which === 'code') { typed = ''; dots(); } if (which === 'word') { spelt = ''; slots(); }
-    if (!inAR()) { const clock = which === 'dial' || which === 'word'; orbit.goal = clock ? { p: S.root.worldToLocal(items.find(e => e.id === 'clock').at()), yaw: -Math.PI / 2, pitch: .02, r: 1.45, drop: .32 } : { p: V(-.14, S.tableH, .42), r: .7, drop: .2 }; }
+    if (!inAR()) { const clock = which === 'dial' || which === 'word'; orbit.goal = clock ? { p: S.root.worldToLocal(items.find(e => e.id === 'clock').at()), yaw: -Math.PI / 2, pitch: .02, r: 1.45, drop: .32 } : { p: V(which === 'bill' ? .3 : -.14, S.tableH, which === 'bill' ? .46 : .42), r: .7, drop: .2 }; }
   };
   const closePanel = () => { if (!G.panel) return; G.panel = ''; orbit.goal = null; $('panel').hidden = true; $('bottom').hidden = !placed(); };
   $('pclose').onclick = closePanel;
@@ -206,7 +208,7 @@
   };
 
   // The letters
-  let ring12 = [], spelt = '', litWas = -1;
+  let ring12 = [], spelt = '';
   const slots = () => { $('slots').replaceChildren(...[...Z.word].map((_, i) => { const s = document.createElement('i'); s.textContent = spelt[i] || ''; return s; })); $('wundo').disabled = !spelt; };
   const keys = () => { $('keys').replaceChildren(...[...ring12].sort().map(l => button(l, () => {
     if (held() || spelt.length >= Z.word.length) return; spelt += l; $('pmsg').textContent = ''; slots(); if (spelt.length < Z.word.length) return;
@@ -232,12 +234,6 @@
       if (t > Z.passer.length) { G.pass = 0; Z.passer.hide(); orbit.goal = null; $('bottom').hidden = false; if (G.stage === 3) stage(4); }
     } else Z.passer.hide();
     const dark = G.pass ? .86 : shade; veil.material.opacity += (dark - veil.material.opacity) * Math.min(1, dt * 3); S.shell.visible = !ar && G.mode !== 'setup';
-
-    if (G.stage >= 4 && on) { // the hand visits each letter in turn, rests at the top, then starts again
-      const BEAT = 1.5, n = Z.word.length, t = (now - G.stageAt) / 1000 % (n * BEAT + 3) - 1.5, i = Math.floor(t / BEAT), f = t / BEAT - i, at = k => k < 0 || k >= n ? 0 : ring12.indexOf(Z.word[k]);
-      const from = at(Math.max(-1, i - 1)), to = t < 0 ? 0 : at(i), arc = ((to - from + 18) % 12) - 6; if (t < 0) C.point(0); else C.point(from + arc * sm(0, .35, f));
-      const lit = t >= 0 && i < n && f > .35 && f < .93 ? to : -1; if (lit !== litWas && lit >= 0) sound.tap(0, .18); litWas = lit; C.draw(ring12, lit);
-    }
   };
 
   const solve = () => {
@@ -307,6 +303,6 @@
   if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-ar').then(ok => { if (ok) { $('goar').hidden = false; $('go').classList.add('quiet'); $('arnote').textContent = 'Keep one light on, so the phone can see the room.'; } else noAR('This device can’t show AR in the browser, so you’ll see it in 3D.'); }, () => noAR('AR is blocked on this page. You can still view it in 3D.'));
   else noAR(isSecureContext ? 'This browser doesn’t support AR. On Android, use Chrome. You can still view it in 3D.' : 'AR needs a secure address (https). You can still view it in 3D.');
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { document.documentElement.dataset.saved = 'yes'; }, () => {});
-  Echo.debug = { G, S, orbit, setup, open, solve, setPlay, begin, fit, stepOut, stage, openPanel, dial, Z, wide, renderer, scene, view };
+  Echo.debug = { G, S, orbit, setup, open, solve, setPlay, begin, fit, stepOut, stage, openPanel, dial, Z, wide, frame, renderer, scene, view };
   renderer.setAnimationLoop(frame);
 })();

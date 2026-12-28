@@ -160,7 +160,7 @@
 
     const onTable = new THREE.Group(); root.add(onTable); // follows the real table height
     onTable.add(props()); root.add(chair()); add(fixtures(), { amb: .4 });
-    const bill = billCard(), phone = phoneCard(true), opened = phoneCard(false); bill.position.set(.3, .009, .46); bill.rotation.y = -.18; phone.position.set(-.14, .012, .42); phone.rotation.y = .35; opened.position.copy(phone.position); opened.rotation.y = .35; opened.visible = false; onTable.add(bill, phone, opened);
+    const bill = billCard(), phone = phoneCard(true), opened = phoneCard(false); bill.position.set(.3, .009, .46); bill.rotation.y = -.18; phone.position.set(-.14, .012, .42); phone.rotation.y = .35; opened.position.copy(phone.position); opened.rotation.y = .35; opened.visible = false; const back = card(.18, .26, 540, Echo.billBack); back.position.copy(bill.position); back.rotation.y = -.18; back.visible = false; onTable.add(bill, back, phone, opened);
     const outline = add(tableOutline(), { amb: .55 }, onTable);
     const shell = new THREE.Group(); root.add(shell); add(roomShell(), { amb: .8 }, shell); add(tableLegs(), { amb: .6 }, shell);
     const doorG = new THREE.Group(); root.add(doorG); add(doorway(), { amb: .9 }, doorG);
@@ -192,7 +192,7 @@
 
     const Z = Echo.puzzles(root);
     const S = {
-      Z, unlock(on) { phone.visible = !on; opened.visible = on; S.evidence.find(e => e.id === 'phone').note = on ? 'Leela’s. A photo from Sameer, 8:18 pm. A message from Sameer, 9:25 pm.' : 'Leela’s. It is locked.'; }, photo,
+      Z, turnBill(on) { bill.visible = !on; back.visible = on; S.evidence.find(e => e.id === 'bill').note = 'Table 4, opened at 8:00 pm. One dinner, one pot of tea, two glasses.' + (on ? ' Small clock faces are drawn on the back.' : ''); }, unlock(on) { phone.visible = !on; opened.visible = on; S.evidence.find(e => e.id === 'phone').note = on ? 'Leela’s. A photo from Sameer, 8:18 pm. A message from Sameer, 9:25 pm.' : 'Leela’s. It is locked.'; }, photo,
       root, outline, shell, doorG, anya, duration: DURATION, start: START, face: 12.6, room: ROOM, taps: [], tableH: T.height,
       setTable(h) { S.tableH = Math.min(.95, Math.max(.55, h)); onTable.position.y = S.tableH; },
       setDoor(x, z) { // where the real doorway is

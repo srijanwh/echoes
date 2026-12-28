@@ -17,7 +17,7 @@
     { p: [-.4, 2.3, 1.3], w: 1.5, c: [.86, .98, 1] }, { p: [.1, 2.1, .3], w: .9, c: [.9, 1, .96] },
     { p: [-.9, 1.9, -.5], w: .9, c: [1, .8, .56] }, { p: [-1.2, 1, 1.8], w: .4, c: [.6, .85, .85] }
   ];
-  const PATTERN = [3, 1, 2], KNOCKS = [11.6, 12, 12.4, 13.6, 14.8, 15.2];
+  const KNOCKS = [12.2, 13.4]; // he knocks twice; the rhythm that opens the mirror is in puzzles-washroom.js
 
   // A drawn version of the washroom, only for viewing without AR.
   const shell = () => {
@@ -87,6 +87,8 @@
     const man = new Figure({ person: 'man', veil: true, glass: true, cane: [1.3, .72, .36], glow: [.72, .82, .72], amb: .16, cols: { skin: [.6, .5, .41], coat: [.34, .29, .22], hat: [.3, .25, .19], shoes: [.12, .1, .09] } }); root.add(man.group); other.add(man.glass);
     const hung = [caneMesh({ cane: [1.3, .72, .36] }), caneMesh({ cane: [1.3, .72, .36] }, 0, 1)]; root.add(hung[0]); other.add(hung[1]);
 
+    const P = Echo.mirrorPuzzles(root, other);
+
     // Water: from the tap, and lying in the basin
     const soft = (col, size) => new THREE.ShaderMaterial({ uniforms: { uPx: shared.uPx, uC: { value: new THREE.Color(...col) }, uS: { value: size } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: 'uniform float uPx,uS; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=clamp(uS*uPx/-mv.z,1.5,40.); gl_Position=projectionMatrix*mv; }', fragmentShader: 'uniform vec3 uC; void main(){ float r=length(gl_PointCoord-.5)*2.; if(r>1.)discard; float a=1.-r; gl_FragColor=vec4(uC*a,a*.4); }' });
@@ -96,8 +98,8 @@
       fragmentShader: `uniform float uMix, uA, uT; varying vec2 vP; void main(){ float r = length(vP), a = atan(vP.y, vP.x); if (r > 1.) discard; float s = sin(a * 2. + r * 9. - uT * 3.) * .5 + .5, m = uMix * smoothstep(-.2, .7, s + uMix - .3);
         vec3 c = mix(vec3(.25, .48, .46), vec3(.34, .15, .045), m) * (.7 + .5 * s) + vec3(.5, .8, .75) * smoothstep(.93, 1., r) * .3; gl_FragColor = vec4(c, uA * .85 * smoothstep(1., .9, r)); }` })); pool.position.set(0, -.05, .25); pool.scale.z = .8; pool.renderOrder = 2.6; sink.add(pool);
 
-    const S = { root, room, outline, glass, steam, man, print, duration: DURATION, start: START, pattern: PATTERN, taps: [], mirrorY: M.y, basinY: B.y, doorX: ROOM.doorNear - ROOM.doorWide / 2, size: ROOM,
-      fit({ mirrorY = M.y, basinY = B.y, doorX = ROOM.doorNear - ROOM.doorWide / 2 } = {}) { S.mirrorY = mirrorY; S.basinY = Math.min(1, Math.max(.6, basinY)); S.doorX = doorX; wall.position.y = mirrorY; sink.position.y = S.basinY; room.userData.level(S.basinY); print.position.set(-M.width / 2 - .1, mirrorY - .24, .012); for (const k of hung) { setCane(k, V(-.3, S.basinY + .02, .33), V(-.33, S.basinY + .02 - CANE_LEN, .38)); } track(); },
+    const S = { root, room, outline, glass, steam, man, print, P, duration: DURATION, start: START, taps: [], mirrorY: M.y, basinY: B.y, doorX: ROOM.doorNear - ROOM.doorWide / 2, size: ROOM,
+      fit({ mirrorY = M.y, basinY = B.y, doorX = ROOM.doorNear - ROOM.doorWide / 2, towelX = ROOM.towelWall } = {}) { P.place(mirrorY, towelX); S.mirrorY = mirrorY; S.basinY = Math.min(1, Math.max(.6, basinY)); S.doorX = doorX; wall.position.y = mirrorY; sink.position.y = S.basinY; room.userData.level(S.basinY); print.position.set(-M.width / 2 - .1, mirrorY - .24, .012); for (const k of hung) { setCane(k, V(-.3, S.basinY + .02, .33), V(-.33, S.basinY + .02 - CANE_LEN, .38)); } track(); },
       lights() { const v = V(0, 0, 0); LAMPS.forEach((l, i) => { v.set(...l.p); root.localToWorld(v); shared.uLamps.value[i].set(v.x, v.y, v.z, l.w); }); shared.uGlassM.value.copy(wall.matrixWorld).invert(); }
     };
     // He comes in by the door, turns to the basin and stops in front of it.
@@ -110,14 +112,14 @@
 
     const local = p => { const g = man.group, d = V(p.x - g.position.x, p.y, p.z - g.position.z), c = Math.cos(-g.rotation.y), s = Math.sin(-g.rotation.y); return V(d.x * c + d.z * s, d.y, -d.x * s + d.z * c); };
     const mine = []; S.knock = (u, v) => { mine.push({ x: u * M.width / 2, y: v * M.height / 2, at: performance.now() }); if (mine.length > 8) mine.shift(); };
-    S.fog = { on: 0, asked: 0, name: '', run: 0 }; S.reveal = null; S.bare = false;
+    S.fog = { on: 0, asked: 0, name: '', run: 0 }; S.reveal = null; S.bare = false; S.gone = 0;
     // Where a line of sight meets the glass, from -1 to 1 each way, or null when it misses.
     S.touch = (o, d) => { const a = wall.worldToLocal(o.clone()), b = wall.worldToLocal(o.clone().add(d)).sub(a); if (b.z > -1e-4 || a.z < 0) return null; const k = -a.z / b.z, u = (a.x + b.x * k) / (M.width / 2), v = (a.y + b.y * k) / (M.height / 2); return u * u + v * v < 1 ? [u, v] : null; };
     S.update = (t, now) => {
       const H = S.basinY, f = Math.max(0, Math.min(path.length - 1.001, t / DT)), i = Math.floor(f), a = path[i], b = path[i + 1], q = a.map((v, n) => v + (b[n] - v) * (f - i));
       const hook = sm(4.4, 5, t) * (1 - sm(19.6, 20.3, t)), held = t < 5.05 || t > 19.6, wash = sm(5.2, 6, t) * (1 - sm(9.6, 10.3, t)), lean = sm(15.9, 16.7, t) * (1 - sm(18.4, 19.2, t));
       let hit = 0; for (const k of KNOCKS) hit = Math.max(hit, 1 - Math.min(1, Math.abs(t - k) / .13)); const knock = sm(10.7, 11.4, t) * (1 - sm(15.3, 15.9, t));
-      man.fade.value = sm(.1, 1.3, t) * (1 - sm(21.8, 24.6, t)); man.veil.value = 1; man.peel.value = man.tint.value = 0; man.place(q[0], q[1], q[2]); const seen = man.fade.value > .01;
+      man.fade.value = sm(.1, 1.3, t) * (1 - sm(21.8, 24.6, t)) * (1 - S.gone); man.veil.value = 1; man.peel.value = man.tint.value = 0; man.place(q[0], q[1], q[2]); const seen = man.fade.value > .01;
       if (t < 4.35) man.pose(walk(q[3], q[4], 'L', { rig: man.rig }));
       else {
         const ex = { rig: man.rig, dip: .012, bow: .05 + .1 * wash + .05 * knock, look: .02 + .07 * wash, tilt: 0, handL: V(.28, .93, .13), handR: V(-.25, .89, .05), rollR: .75 };
@@ -144,9 +146,10 @@
     };
     S.knocks = KNOCKS; const world = (x, y, z) => root.localToWorld(V(x, y, z));
     S.evidence = [
-      { id: 'cane', name: 'The cane', note: 'Dark wood with a silver band, hooked over the edge of the basin.', at: () => world(-.31, S.basinY - .1, .34), best: 8, from: 5.2, to: 19.4 },
+      { id: 'cane', name: 'The cane', note: 'Dark wood. The silver band has three rings of numbers on it.', at: () => world(-.31, S.basinY - .1, .34), best: 8, from: 5.2, to: 19.4 },
       { id: 'water', name: 'The water', note: 'It runs brown.', at: () => world(.02, S.basinY - .02, .27), best: 8.8, from: 7 },
-      { id: 'print', name: 'A hand print', note: 'Still wet, on the tiles beside the mirror.', at: () => world(print.position.x, print.position.y, .02), best: 18.9, from: 17.2 }
+      { id: 'print', name: 'A hand print', note: 'Still wet, on the tiles beside the mirror.', at: () => world(print.position.x, print.position.y, .02), best: 18.9, from: 17.2 },
+      { id: 'slip', name: 'A slip of paper', note: 'It was rolled up inside the cane. Four marks and four numbers, by hand.' }
     ];
     S.lines = []; S.mirrorAt = () => wall.localToWorld(V(0, 0, .02)); S.edge = (u, v) => wall.localToWorld(V(u * M.width / 2, v * M.height / 2, .02));
     S.fit(); S.update(0, 0); return S;

@@ -9,16 +9,17 @@
   const ratio = Math.min(devicePixelRatio || 1, 2), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .05, 60);
   try { await Echo.loadPeople(['man']); } catch (e) { $('go').textContent = 'The ghost didn’t load. Reload the page.'; return; }
   // The writing on the mirror is drawn into a picture, so its font has to be ready first.
-  await Promise.race([document.fonts.load('700 100px Caveat', 'WHO AM I?').catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+  await Promise.race([Promise.all([document.fonts.load('700 100px Caveat', 'WHO AM I?'), document.fonts.load("700 100px 'Atkinson Hyperlegible'", '734')]).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
   const S = Echo.washroom(scene); shared.uShimmer.value = calm ? 0 : 1; $('scrub').max = S.duration;
 
   // A dark veil over the camera picture, so points of light show up in a bright room.
   const veil = new THREE.Mesh(new THREE.SphereGeometry(25, 16, 12), new THREE.MeshBasicMaterial({ color: 0x020606, transparent: true, opacity: .58, side: THREE.BackSide, depthTest: false, depthWrite: false }));
   veil.renderOrder = -10; veil.frustumCulled = false; veil.visible = false; scene.add(veil);
 
-  const G = { mode: 'intro', t: 0, playing: true, found: [], stage: 0, stageAt: 0, wrong: 0, began: 0, open: null, panel: false, asked: false, busy: false, solvedAt: 0, badAt: 0 }; // stage: 0 the knock, 1 the name, 2 solved
+  const G = { mode: 'intro', t: 0, playing: true, found: [], stage: 0, stageAt: 0, wrong: 0, began: 0, open: null, panel: '', wait: 0, toured: false, asked: false, busy: false, solvedAt: 0, badAt: 0, slips: 0 }; // stage: 0 the numbers and the cane, 1 the tiles, 2 the knock, 3 the name, 4 solved
   const orbit = { yaw: .5, pitch: .1, r: 1.9, goal: null };
   const MIRROR = () => ({ p: V(0, S.mirrorY, 0), yaw: .12, pitch: .03, r: .95, drop: .2 });
+  const TILES = () => ({ p: S.P.centre.clone(), yaw: -1.3, pitch: .04, r: .95, drop: .12 });
   const placed = () => G.mode === 'play', inAR = () => renderer.xr.isPresenting;
   const wide = () => Math.max(1, .8 / cam.aspect); // portrait screens stand further back
   const eye = V(0, 1.6, 2), view = () => inAR() && renderer.xr.getCamera().cameras[0] || cam;
@@ -30,19 +31,26 @@
   const ray = (x, y) => { const c = view(), o = V(0, 0, 0).setFromMatrixPosition(c.matrixWorld), p = V(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).applyMatrix4(new THREE.Matrix4().copy(c.projectionMatrix).invert()).applyMatrix4(c.matrixWorld); return [o, p.sub(o).normalize()]; };
   let taps = [];
   const touch = (x, y) => {
-    if (!placed() || G.open || G.panel || G.stage > 1 || !$('sheet').hidden) return;
-    const at = S.touch(...ray(x, y)); if (!at) return;
-    if (G.stage === 1) { if (G.asked) openPanel(); return; }
-    listen(performance.now()); if (G.stage) return; // settle the last attempt first, even if the phone is drawing slowly
+    if (!placed() || G.open || G.panel || G.stage > 3 || !$('sheet').hidden) return;
+    const r = ray(x, y); if (G.stage === 1) { const i = S.P.tile(...r); if (i >= 0) return pick(i); }
+    const at = S.touch(...r); if (!at) return;
+    if (G.stage === 3) { if (G.asked) openPanel('name'); return; }
+    if (G.stage === 2) listen(performance.now()); if (G.stage > 2) return; // settle the last attempt first, even if the phone is drawing slowly
     S.knock(...at); sound.knock(.8); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
-    taps.push(performance.now());
+    if (G.stage === 2) taps.push(performance.now());
+  };
+  // The tiles: four in the right order. A fourth wrong one clears them all.
+  const pick = i => {
+    const k = S.P.picked; if (k.length > 3 || k.includes(i)) return; k.push(i); sound.tap(0, .5); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+    if (k.length < 4) return; const ok = k.join() === S.P.order.join();
+    setTimeout(() => { if (G.stage !== 1) return; k.length = 0; if (ok) { sound.chime('found'); stage(2); } else { G.slips++; sound.chime('wrong'); say('No.', 1.6); } }, 450);
   };
   // Knocks less than 0.8 s apart belong together. It listens until the glass has been quiet for 1.6 s.
   const listen = now => {
     if (!taps.length || now - taps[taps.length - 1] < 1600) return;
     const groups = [1]; for (let i = 1; i < taps.length; i++) if (taps[i] - taps[i - 1] < 800) groups[groups.length - 1]++; else groups.push(1);
-    const n = taps.length; taps = []; if (G.stage) return;
-    if (groups.join() === S.pattern.join()) { sound.chime('found'); stage(1); } else if (n > 1) { G.wrongKnocks = (G.wrongKnocks || 0) + 1; sound.chime('wrong'); say('No.', 1.6); }
+    const n = taps.length; taps = []; if (G.stage !== 2) return;
+    if (groups.join() === S.P.rhythm.join()) { sound.chime('found'); stage(3); } else if (n > 1) { G.slips++; sound.chime('wrong'); say('No.', 1.6); }
   };
   $('tap').addEventListener('pointerdown', e => touch(e.clientX, e.clientY));
 
@@ -53,7 +61,7 @@
     const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; moved += Math.abs(dx) + Math.abs(dy); p[0] = e.clientX; p[1] = e.clientY;
     if (pts.size === 2) { const [a, b] = [...pts.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom(gap / g); gap = g; moved = 99; return; }
     if (moved < 9) return; if (!G.solvedAt) orbit.goal = null;
-    orbit.yaw = Math.max(-1.45, Math.min(1.45, orbit.yaw - dx * .006)); orbit.pitch = Math.max(-.3, Math.min(1.2, orbit.pitch + dy * .005));
+    orbit.yaw = Math.max(-1.45, Math.min(1.45, orbit.yaw - dx * .006)); orbit.pitch = Math.max(-.35, Math.min(1.2, orbit.pitch + dy * .005));
   });
   cv.addEventListener('pointerup', e => { if (pts.size === 1 && moved < 9) touch(e.clientX, e.clientY); });
   for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { pts.delete(e.pointerId); gap = 0; });
@@ -61,7 +69,7 @@
   addEventListener('wheel', e => { if (!e.target.closest('.sheet')) zoom(1 + Math.sign(e.deltaY) * .08); }, { passive: true });
   addEventListener('keydown', e => {
     if (e.key === 'Escape') { $('sheet').hidden = true; closeCard(); closePanel(); }
-    if (G.panel && !e.ctrlKey && !e.metaKey && !e.altKey) { if (/^[a-z]$/i.test(e.key)) letter(e.key.toUpperCase()); else if (e.key === 'Backspace') rub(); else if (e.key === 'Enter' && e.target.id !== 'write' && !$('write').disabled) $('write').click(); return; }
+    if (G.panel === 'name' && !e.ctrlKey && !e.metaKey && !e.altKey) { if (/^[a-z]$/i.test(e.key)) letter(e.key.toUpperCase()); else if (e.key === 'Backspace') rub(); else if (e.key === 'Enter' && e.target.id !== 'write' && !$('write').disabled) $('write').click(); return; }
     if (!placed() || e.target.closest('input,button,.sheet')) return;
     if (e.key === 'ArrowLeft') orbit.yaw = Math.max(-1.45, orbit.yaw - .12); if (e.key === 'ArrowRight') orbit.yaw = Math.min(1.45, orbit.yaw + .12); if (e.key === 'ArrowUp') zoom(.9); if (e.key === 'ArrowDown') zoom(1.1);
     if (e.key === ' ') { e.preventDefault(); setPlay(!G.playing); }
@@ -101,7 +109,7 @@
   let anchor = null, makeAnchor = false;
   const fit = () => {
     const a = across(), m = setup.mirror; S.root.rotation.set(0, Math.atan2(-a.z, a.x), 0); S.root.position.set(m.x, setup.floor, m.z); S.root.updateMatrixWorld(true);
-    S.fit({ mirrorY: m.y - setup.floor, basinY: setup.basin - setup.floor, doorX: S.root.worldToLocal(setup.frame.clone()).x - S.size.doorWide / 2 }); S.root.updateMatrixWorld(true); S.lights();
+    S.fit({ mirrorY: m.y - setup.floor, basinY: setup.basin - setup.floor, doorX: S.root.worldToLocal(setup.frame.clone()).x - S.size.doorWide / 2, towelX: S.root.worldToLocal(setup.corner.clone()).x }); S.root.updateMatrixWorld(true); S.lights();
   };
   $('mark').onclick = () => {
     const n = setup.step;
@@ -136,7 +144,7 @@
 
   // ---- Game ----
   const begin = () => { G.mode = 'play'; if (!G.began) G.began = Date.now(); G.t = 0; $('top').hidden = $('bottom').hidden = $('said').hidden = false; $('tap').hidden = !inAR(); listOut(); setPlay(true); };
-  const leave = () => { G.mode = 'intro'; S.root.visible = S.outline.visible = true; S.bare = false; taps = []; clearMarks(); closeCard(); closePanel(); for (const i of ['top', 'bottom', 'setup', 'aim', 'sheet', 'end', 'dim', 'tap']) $(i).hidden = true; $('intro').hidden = false; if (G.stage === 2) reset(); sound.flow(false); sound.water(0); };
+  const leave = () => { G.mode = 'intro'; S.root.visible = S.outline.visible = true; S.bare = false; taps = []; clearMarks(); closeCard(); closePanel(); for (const i of ['top', 'bottom', 'setup', 'aim', 'sheet', 'end', 'dim', 'tap']) $(i).hidden = true; $('intro').hidden = false; if (G.stage === 4) reset(); sound.flow(false); sound.water(0); };
   $('go').onclick = () => { sound.start(); $('intro').hidden = true; begin(); };
   $('goar').onclick = startAR;
   $('exit').onclick = () => { const s = renderer.xr.getSession && renderer.xr.getSession(); if (s) s.end(); else leave(); };
@@ -152,13 +160,15 @@
   let note = null, shown = ''; const say = (text, secs) => { note = { text, until: performance.now() + secs * 1000 }; };
 
   const inTime = ev => G.t >= ev.from && G.t <= (ev.to ?? 99);
-  const marks = S.evidence.map(ev => { const b = document.createElement('button'); b.setAttribute('aria-label', 'Examine: ' + ev.name); b.hidden = true; b.append(document.createElement('i')); b.onclick = () => open(ev); $('marks').append(b); return b; });
+  const items = S.evidence.filter(ev => ev.at), marks = items.map(ev => { const b = document.createElement('button'); b.setAttribute('aria-label', 'Examine: ' + ev.name); b.hidden = true; b.append(document.createElement('i')); b.onclick = () => open(ev); $('marks').append(b); return b; });
   const open = ev => {
     if (!inTime(ev)) { G.t = ev.best; setPlay(false); }
+    if (ev.id === 'cane') { find('cane'); return openPanel(G.stage ? 'slip' : 'lock'); }
     G.open = ev; $('cname').textContent = ev.name; $('cnote').textContent = ev.note; $('card').hidden = false; $('said').hidden = true;
     if (!inAR()) { S.update(G.t, performance.now()); orbit.goal = { p: S.root.worldToLocal(ev.at()), yaw: ev.id === 'print' ? -.2 : ev.id === 'cane' ? -.7 : .5, pitch: ev.id === 'water' ? .95 : .15, r: ev.id === 'cane' ? 1.1 : .8, drop: .1 }; }
-    if (!G.found.includes(ev.id)) { G.found.push(ev.id); sound.chime('found'); listOut(); }
+    find(ev.id);
   };
+  const find = id => { if (!G.found.includes(id)) { G.found.push(id); sound.chime('found'); listOut(); } };
   const closeCard = () => { if (G.open) orbit.goal = null; G.open = null; $('card').hidden = true; $('said').hidden = false; };
   $('cclose').onclick = closeCard;
 
@@ -167,7 +177,7 @@
     $('list').replaceChildren(...S.evidence.map(ev => {
       const li = document.createElement('li');
       if (!G.found.includes(ev.id)) { const s = document.createElement('span'); s.className = 'none'; s.textContent = 'Not found yet'; li.append(s); return li; }
-      const w = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small'); b.textContent = ev.name; s.textContent = ev.note; w.append(b, s); li.append(w); return li;
+      const w = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small'); b.textContent = ev.name; s.textContent = ev.note; w.append(b, s); li.append(w); if (ev.id === 'slip') { w.style.flex = 1; const see = button('Look', () => openPanel('slip'), 'Look at the slip of paper'); see.className = 'see'; li.append(see); } return li;
     }));
     Echo.suspects($('people'));
   };
@@ -188,56 +198,78 @@
   const rub = () => { if (G.busy || G.badAt) return; typed = typed.slice(0, -1); showName(); };
   const button = (text, fn, label) => { const b = document.createElement('button'); b.textContent = text; if (label) b.setAttribute('aria-label', label); b.onclick = fn; return b; };
   $('keys').replaceChildren(...['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row, i) => { const d = document.createElement('div'); d.className = 'keys'; d.append(...[...row].map(l => button(l, () => letter(l)))); if (i === 2) { const b = button('⌫', rub, 'Delete'); b.className = 'wide'; d.append(b); } return d; }));
-  const openPanel = () => { if (G.stage !== 1 || !placed() || G.panel) return; closeCard(); $('sheet').hidden = true; G.panel = true; $('ptitle').textContent = 'The mirror'; $('pmsg').textContent = tries.wrong > 1 ? 'You are out of the race. You can still solve it.' : ''; $('panel').hidden = false; $('bottom').hidden = true; setPlay(false); showName(); if (!inAR()) orbit.goal = MIRROR(); };
-  const closePanel = () => { if (!G.panel) return; G.panel = false; $('panel').hidden = true; $('bottom').hidden = !placed(); if (!G.solvedAt) orbit.goal = null; };
+  const PANELS = { lock: 'The cane', slip: 'A slip of paper', name: 'The mirror' };
+  const openPanel = which => {
+    if (!placed() || (which === 'name' && G.stage !== 3)) return; closeCard(); $('sheet').hidden = true; G.panel = which; $('ptitle').textContent = PANELS[which]; for (const k in PANELS) $('p' + k).hidden = k !== which;
+    $('pmsg').textContent = which === 'name' && tries.wrong > 1 ? 'You are out of the race. You can still solve it.' : ''; $('panel').hidden = false; $('bottom').hidden = true; setPlay(false);
+    if (which === 'name') showName(); if (which === 'slip') { const c = $('slip'); S.P.slip(c.getContext('2d'), c.width, c.height); }
+    if (!inAR()) orbit.goal = which === 'name' ? MIRROR() : { p: V(-.31, S.basinY - .1, .34), yaw: -.7, pitch: .15, r: .85, drop: .3 };
+  };
+  const closePanel = () => {
+    if (!G.panel) return; G.panel = ''; $('panel').hidden = true; $('bottom').hidden = !placed(); if (G.solvedAt) return; orbit.goal = null;
+    if (G.stage === 1 && !G.toured) { G.toured = true; G.stageAt = performance.now(); if (!inAR()) orbit.goal = TILES(); } // the tiles light up once the slip is put away
+  };
   $('pclose').onclick = closePanel;
+
+  // ---- The lock on the cane ----
+  const rings = [0, 0, 0], wheels = rings.map((_, i) => { const d = document.createElement('div'), n = document.createElement('output'), turn = by => () => { rings[i] = (rings[i] + by + 10) % 10; n.textContent = rings[i]; $('pmsg').textContent = ''; sound.tap(0, .15); }, place = ['First', 'Second', 'Third'][i]; n.textContent = 0; d.append(button('▲', turn(1), place + ' ring up'), n, button('▼', turn(-1), place + ' ring down')); return d; });
+  $('rings').replaceChildren(...wheels);
+  $('turn').onclick = () => {
+    const left = Math.ceil((G.wait - Date.now()) / 1000); if (left > 0) { $('pmsg').textContent = `Wait ${left} seconds.`; return; }
+    if (rings.join() === S.P.code.join()) { stage(1); find('slip'); openPanel('slip'); return; }
+    G.wait = Date.now() + 5000; G.slips++; sound.chime('wrong'); $('pmsg').textContent = 'No.'; shake();
+  };
+  const shake = () => { if (!calm) $('panel').animate([0, -7, 6, -4, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 300, easing: 'ease-out' }); };
+
   $('write').onclick = async () => {
     const who = person(typed); if (G.busy || G.badAt || !typed || Date.now() < tries.until) return;
     if (!who) { $('pmsg').textContent = 'That isn’t the name of a suspect.'; return; } // a slip of the finger doesn't cost a try
     G.busy = true; $('pmsg').textContent = ''; let ending; try { ending = await Echo.unseal(typed); } catch (e) { G.busy = false; $('pmsg').textContent = 'This browser can’t check the name. Open the game with its https link.'; return; }
-    G.busy = false; if (!placed() || G.stage !== 1) return;
+    G.busy = false; if (!placed() || G.stage !== 3) return;
     if (ending) return solve(who, ending);
     tries.wrong++; tries.until = Date.now() + LOCK; keep(); G.wrong++; G.badAt = performance.now(); sound.chime('wrong'); $('pmsg').textContent = tries.wrong > 1 ? 'No. You are out of the race. You can still solve it.' : 'No.';
-    if (!calm) $('panel').animate([0, -7, 6, -4, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 300, easing: 'ease-out' });
+    shake();
   };
 
-  const stage = n => { G.stage = n; G.stageAt = performance.now(); G.asked = false; if (n === 1) { closeCard(); $('sheet').hidden = true; if (!inAR()) orbit.goal = MIRROR(); } };
+  const stage = n => { G.stage = n; G.stageAt = performance.now(); G.asked = false; if (n === 3) { closeCard(); $('sheet').hidden = true; if (!inAR()) orbit.goal = MIRROR(); } };
   const solve = (who, ending) => {
-    G.stage = 2; closePanel(); G.solvedAt = performance.now(); $('sheet').hidden = $('top').hidden = $('bottom').hidden = $('tap').hidden = true; setPlay(false); if (!inAR()) orbit.goal = { ...MIRROR(), drop: .05 };
+    G.stage = 4; closePanel(); G.solvedAt = performance.now(); $('sheet').hidden = $('top').hidden = $('bottom').hidden = $('tap').hidden = true; setPlay(false); if (!inAR()) orbit.goal = { ...MIRROR(), drop: .05 };
     const s = Math.round((Date.now() - G.began) / 1000); $('stime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; $('swrong').textContent = tries.wrong;
     $('endtitle').textContent = who[1]; $('story').replaceChildren(...ending.split(/\n\s*\n/).map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
   };
-  const reset = () => { tries = { wrong: 0, until: 0 }; keep(); typed = ''; taps = []; Object.assign(G, { found: [], stage: 0, wrong: 0, wrongKnocks: 0, began: 0, t: 0, solvedAt: 0, badAt: 0, asked: false }); Object.assign(S.fog, { on: 0, asked: 0, name: '', run: 0 }); S.reveal = null; orbit.goal = null; $('end').hidden = true; };
+  const reset = () => { tries = { wrong: 0, until: 0 }; keep(); typed = ''; taps = []; S.P.picked.length = 0; Object.assign(G, { found: [], stage: 0, wrong: 0, slips: 0, wait: 0, toured: false, began: 0, t: 0, solvedAt: 0, badAt: 0, asked: false }); Object.assign(S.fog, { on: 0, asked: 0, name: '', run: 0 }); S.reveal = null; orbit.goal = null; $('end').hidden = true; };
   $('again').onclick = () => { reset(); begin(); };
   document.addEventListener('visibilitychange', () => sound.sleep(document.hidden));
 
-  const mirror = now => { // steam, writing, and who is standing behind you
-    const F = S.fog, p = (now - G.stageAt) / 1000; listen(now);
-    if (G.stage === 1) {
+  const mirror = (now, dt) => { // steam, writing, and who is standing behind you
+    const F = S.fog, p = (now - G.stageAt) / 1000; if (G.stage === 2) listen(now);
+    S.gone = G.stage > 3 ? 1 : G.stage === 3 ? sm(0, 1.2, p) : 0; // he is not there while the mirror is being written on
+    if (S.P.update(G.stage, p, dt, G.mode === 'play') && !G.panel && !G.open) sound.tap(0, .14);
+    if (G.stage === 3) {
       F.on = sm(0, 2.4, p); F.asked = Math.max(0, Math.min(9, Math.floor((p - 2.5) / .17)));
-      if (!G.asked && p > 4.7) { G.asked = true; if (placed()) openPanel(); }
+      if (!G.asked && p > 4.7) { G.asked = true; if (placed()) openPanel('name'); }
       if (G.badAt) { const q = (now - G.badAt) / 1600; F.run = Math.min(1, q); if (q >= 1.1) { G.badAt = 0; F.run = 0; typed = ''; showName(); } }
-    } else if (G.stage === 2) {
+    } else if (G.stage === 4) {
       const q = (now - G.solvedAt) / 1000; F.run = sm(.2, 2.2, q); F.on = 1 - sm(1, 3, q);
       if (q > 1.6 && !S.reveal) { S.reveal = { at: now, eye: S.root.worldToLocal(eye.clone()) }; sound.chime('solved'); }
       if (q > 8 && $('end').hidden && placed()) $('end').hidden = false;
     } else F.on = 0;
-    if (G.panel) { const left = Math.ceil((tries.until - Date.now()) / 1000), w = $('write'), text = left > 0 ? `Wait ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Write it on the mirror'; if (w.textContent !== text) w.textContent = text; w.disabled = left > 0 || !typed || G.busy || !!G.badAt; }
-    sound.water(placed() && ((S.running && G.playing) ? .1 : G.stage === 1 && p < 3 ? .06 : 0));
+    if (G.panel === 'name') { const left = Math.ceil((tries.until - Date.now()) / 1000), w = $('write'), text = left > 0 ? `Wait ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Write it on the mirror'; if (w.textContent !== text) w.textContent = text; w.disabled = left > 0 || !typed || G.busy || !!G.badAt; }
+    sound.water(placed() && ((S.running && G.playing) ? .1 : G.stage === 3 && p < 3 ? .06 : 0));
   };
 
   // ---- Every frame ----
   const REST = V(0, 1.25, .3), look = REST.clone(), pv = V(0, 0, 0), qy = new THREE.Quaternion(), hm = new THREE.Matrix4(); let last = performance.now();
   const frame = (now, xr) => {
     const dt = Math.max(0, Math.min(.05, (now - last) / 1000 || 0)); last = now; const before = G.t, ar = inAR();
-    if (G.playing && G.stage < 2 && G.mode !== 'setup') {
+    if (G.playing && G.stage < 4 && G.mode !== 'setup') {
       G.t += dt; if (G.t >= S.duration) G.t = 0;
       if (placed() && G.t > before) {
         for (const k of S.taps) if (k > before && k <= G.t) { const v = S.root.localToWorld(S.man.group.position.clone()).project(view()); sound.tap(v.z < 1 ? v.x : -v.x, .4); }
         for (const k of S.knocks) if (k > before && k <= G.t) sound.knock(1);
       }
     }
-    mirror(now); veil.material.opacity += (shade - veil.material.opacity) * Math.min(1, dt * 3); S.room.visible = !ar && G.mode !== 'setup';
+    mirror(now, dt); veil.material.opacity += (shade - veil.material.opacity) * Math.min(1, dt * 3); S.room.visible = !ar && G.mode !== 'setup';
 
     if (ar && xr) {
       const space = renderer.xr.getReferenceSpace();
@@ -269,8 +301,8 @@
     }
     renderer.render(scene, cam);
 
-    const c = view(), free = placed() && G.stage < 2 && !G.open && !G.panel && $('sheet').hidden && (G.stage === 0 || G.asked);
-    S.evidence.forEach((ev, i) => {
+    const c = view(), free = placed() && G.stage < 4 && !G.open && !G.panel && $('sheet').hidden && (G.stage < 3 || G.asked);
+    items.forEach((ev, i) => {
       const b = marks[i]; let vis = free && inTime(ev);
       if (vis) { pv.copy(ev.at()).project(c); const x = (pv.x + 1) / 2 * innerWidth, y = (1 - pv.y) / 2 * innerHeight; vis = pv.z < 1 && x > 14 && x < innerWidth - 14 && y > 76 && y < innerHeight - 100; if (vis) { b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; b.classList.toggle('got', G.found.includes(ev.id)); } }
       if (b.hidden === vis) b.hidden = !vis;
