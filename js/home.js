@@ -1,10 +1,12 @@
 // The first page: join, wait for the start, and see where to go next. Every sticker opens this page with its own code.
 (() => {
   const race = Echo.race, $ = id => document.getElementById(id); if (!race.on) { location.replace('lobby.html'); return; } // no race server yet: just open the first scene
-  let sticker = new URLSearchParams(location.search).get('s'), team = false, busy = false; const show = id => { for (const s of ['join', 'race']) $(s).hidden = s !== id; };
-  const SAY = { name: 'Type your name first.', team: 'No team has that code.', full: 'That team already has 4 players.', crowd: 'The game is full. Ask the organiser.' };
+  let sticker = new URLSearchParams(location.search).get('s'), team = false, busy = false; const show = id => { for (const s of ['join', 'race', 'app']) $(s).hidden = s !== id; };
+  if (navigator.standalone === true) { show('app'); return; } // an iPhone's home-screen app: stickers never open here, and it can't see the game in Safari
+  const SAY = { name: 'Type your name first.', team: 'No team has that code.', full: 'That team already has 4 players. If you’re one of them, type your name as the game shows it.', crowd: 'The game is full. Ask the organiser.' };
 
-  $('swap').onclick = () => { team = !team; $('teamrow').hidden = !team; $('swap').textContent = team ? 'I don’t have a team code' : 'I have a team code'; $('enter').textContent = team ? 'Join the team' : 'Play'; $('formmsg').textContent = ''; (team && $('nick').value ? $('code') : $('nick')).focus(); };
+  const mode = on => { team = on; $('teamrow').hidden = !team; $('swap').textContent = team ? 'I don’t have a team code' : 'I have a team code'; $('enter').textContent = team ? 'Join the team' : 'Play'; $('formmsg').textContent = ''; };
+  $('swap').onclick = () => { mode(!team); (team && $('nick').value ? $('code') : $('nick')).focus(); };
   $('form').onsubmit = async e => {
     e.preventDefault(); if (busy) return; if (team && !$('code').value.trim()) { $('formmsg').textContent = 'Type the team code.'; return; }
     busy = $('enter').disabled = true; $('formmsg').textContent = '';
@@ -31,9 +33,9 @@
   const EARLY = { early: ['This echo is not clear yet', 'Another echo comes before this one.'], waiting: ['The race hasn’t started', 'Come back to this sticker when it has.'], unknown: ['This sticker is not part of the game', ''] };
   let held = 0;
   const go = async () => { // a sticker first, if there is one
-    if (!race.me.key) { show('join'); $('pending').hidden = !sticker; return; }
+    if (!race.me.key) { if ($('join').hidden) { show('join'); $('pending').hidden = !sticker; mode(!!sticker); } return; }
     try {
-      const r = sticker ? await race.scan(sticker) : await race.state(); if (r.error === 'gone') { $('formmsg').textContent = 'A new game has begun. Join again.'; return go(); }
+      const r = sticker ? await race.scan(sticker) : await race.state(); if (r.error === 'gone') { await go(); $('formmsg').textContent = 'A new game has begun. Join again.'; return; }
       if (sticker) { sticker = ''; history.replaceState(null, '', location.pathname); if (r.scene) { location.replace(race.PAGES[r.scene][0]); return; } if (EARLY[r.error]) { draw(); trouble(...EARLY[r.error]); held = Date.now() + 8000; return; } }
       draw();
     } catch (e) { if (sticker || !race.me.team) trouble('No connection', 'Move to where your phone has signal, then try again.', true); else draw(); }

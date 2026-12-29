@@ -11,14 +11,13 @@
 <link rel="stylesheet" href="css/echoes.css">
 <link rel="stylesheet" href="css/race.css">
 <link rel="icon" href="icon-192.png">
-<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 <main>
   <section id="join" hidden>
     <h1>Echoes</h1>
     <p>Vikram Dhar, an antique dealer, was found dead at 9:40 tonight. Five moments from his last evening are still there, in five real places. Find them, solve them, and name the killer first.</p>
-    <p id="pending" class="note" hidden>Join first. Then the echo you just found will open.</p>
+    <p id="pending" class="note" hidden>Already playing? Type your name and team code as your game shows them, and this echo will open in the same game.</p>
     <form id="form">
       <label for="nick">Your name</label><input id="nick" maxlength="20" autocomplete="nickname" autocapitalize="words" required>
       <div id="teamrow" hidden><label for="code">Team code</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
@@ -26,6 +25,12 @@
       <button class="btn" id="enter">Play</button><button class="btn quiet" type="button" id="swap">I have a team code</button>
     </form>
     <p class="soft small">Up to 4 people can play as one team. The first player joins alone and shares the code.</p>
+  </section>
+
+  <section id="app" hidden>
+    <h1>Echoes</h1>
+    <p>Play in Safari, not from the home screen. The stickers open in Safari, and your game carries on there.</p>
+    <p>Open Safari and go to <b>srijanwh.github.io/echoes</b></p>
   </section>
 
   <section id="race" hidden>
