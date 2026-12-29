@@ -122,7 +122,7 @@
   const PHOTO = { x: 1.72, y: 1.02, z: -7.5, scale: .53 };
   const STALL = { x: 3.55, z: -3.75, turn: -.95 };
 
-  const stall = () => {
+  const stall = bare => { // bare: no glasses and no bench, for a scene that adds its own
     const c = new Cloud(), W = [.75, .5, .3];
     c.boxEdges(-.85, .25, 0, .85, .95, .62, W, .01); c.rect(1700, [-.85, .25, .62], [1.7, 0, 0], [0, .7, 0], W.map(v => v * .7), .017);
     for (let i = 1; i < 6; i++) c.line([-.85 + i * .283, .25, .625], [-.85 + i * .283, .95, .625], W, .016);
@@ -138,10 +138,11 @@
     pot(300, [[.95, .15, .15], [1.02, .15, .15]], STONE, -.42, .3);
     pot(1100, [[1.03, .12, .12], [1.09, .16, .16], [1.2, .13, .13], [1.25, .06, .06], [1.28, .02, .02]], [1, .82, .6], -.42, .3);
     c.line([-.28, 1.1, .34], [-.14, 1.23, .38], [1, .82, .6], .004, .016); for (let i = 0; i < 150; i++) { const a = i / 150 * Math.PI; c.add(-.42 + Math.cos(a) * .13, 1.22 + Math.sin(a) * .13, .3, 0, 0, 1, BRASS, .013); }
-    for (let i = 0; i < 6; i++) pot(130, [[.955, .025, .025], [1.05, .033, .033]], [.7, .95, .88], .02 + (i % 3) * .1, .4 + Math.floor(i / 3) * .1, .011);
-    for (let i = 0; i < 3; i++) pot(330, [[.955, .07, .07], [1.16, .07, .07], [1.18, .05, .05], [1.22, .055, .055]], i % 2 ? BRASS : [.9, .5, .35], .42 + i * .16, .2);
+    if (!bare) for (let i = 0; i < 6; i++) pot(130, [[.955, .025, .025], [1.05, .033, .033]], [.7, .95, .88], .02 + (i % 3) * .1, .4 + Math.floor(i / 3) * .1, .011);
+    for (let i = bare ? 3 : 0; i < 3; i++) pot(330, [[.955, .07, .07], [1.16, .07, .07], [1.18, .05, .05], [1.22, .055, .055]], i % 2 ? BRASS : [.9, .5, .35], .42 + i * .16, .2);
     c.line([0, 2.28, .3], [0, 2.06, .3], STONE, .008, .014); pot(260, [[1.93, .02, .02], [1.98, .045, .045], [2.05, .02, .02]], BRASS.map(v => v * 2), 0, .3, .018);
     // Bench
+    if (bare) return c;
     c.boxEdges(-2.1, .4, .5, -1.15, .45, .85, W, .012); for (const x of [-2, -1.25]) for (const z of [.55, .8]) c.line([x, 0, z], [x, .4, z], W, .015);
     return c;
   };
@@ -256,5 +257,5 @@
     return { update, evidence, lines, taps, duration: DURATION, start: START, answer: ['cane', 'photo'], man, seller, face: 7.2, manPos: manAt(1.1), opening: V(-.9, 1.5, -6) };
   };
 
-  Echo.sighting = make;
+  Echo.sighting = make; Echo.stall = { make: stall, steam, halo };
 })();

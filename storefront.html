@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Echoes: the last sighting</title>
+<meta name="claude:search" content="The second augmented reality scene of a detective game. The player marks a real shop front with a phone, then watches a ghost in a hat and coat come out of the alley. Collect evidence, solve four puzzles and find the next place. Also viewable as plain 3D.">
+<link rel="icon" href="icon-192.png">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#050b0b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
+<link rel="stylesheet" href="css/echoes.css">
+<style>
+#ui{position:fixed;inset:0;pointer-events:none}
+#ui>*{pointer-events:auto}
+#ui #top,#ui #marks,#ui #aim{pointer-events:none}
+#marks button{pointer-events:auto}
+#marks .far i{border-color:var(--ink);background:none;box-shadow:none;opacity:.75}
+.ar #top{background:linear-gradient(#050b0b99,transparent)}
+.ar #bottom{background:linear-gradient(transparent,#050b0bb3 50%)}
+#aim{position:fixed;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border:2.5px solid var(--ink);border-radius:50%;opacity:.5}
+#aim::after{content:'';position:absolute;inset:10px;border-radius:50%;background:var(--ink)}
+#aim.ok{opacity:1;border-color:var(--lamp)}#aim.ok::after{background:var(--lamp)}
+#setup{position:fixed;left:0;right:0;bottom:0;max-width:652px;margin:auto;padding:20px 16px calc(18px + env(safe-area-inset-bottom));background:var(--panel);border-radius:20px 20px 0 0}
+#setup h2{font-size:25px;margin-bottom:6px}
+#setup .row{display:flex;gap:12px;margin-top:16px}
+#setup .row .btn:first-child{flex:1}
+#setup svg{float:right;width:84px;height:104px;margin:0 0 6px 14px}
+#warn{color:var(--lamp);margin-top:8px}
+#exit{white-space:nowrap;padding:0 16px;width:auto;border-radius:22px;font-weight:700}
+#panel{position:fixed;left:0;right:0;bottom:0;max-width:652px;margin:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom));background:var(--panel);border-radius:20px 20px 0 0}
+#panel .head{align-items:center;margin-bottom:12px}#panel h2{font-size:23px}
+#pmsg{color:var(--lamp);text-align:center;min-height:24px;margin:8px 0}
+#tap{position:fixed;inset:0;touch-action:none}
+#panel .btn{width:100%;margin-top:12px}#mural{display:block;width:100%;border-radius:10px}
+.set{display:flex;align-items:center;gap:16px;padding:14px 16px;border-radius:14px;background:#0b1514}.lamps{display:grid;gap:7px;flex:none}.lamps i{width:16px;height:16px;border-radius:50%;background:#2a3835}.lamps i.on{background:var(--lamp);box-shadow:0 0 12px 3px #ffc27a80}
+#freq{margin-left:auto;font:600 58px/1 Fraunces,Georgia,serif;font-variant-numeric:tabular-nums}.set span{color:var(--soft)}.dialrow{display:flex;align-items:center;gap:12px;margin-top:14px}.dialrow .round{flex:none;background:#1c2d2a;font-size:24px}
+#row{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}#row button{position:relative;height:112px;border:2.5px solid #9fc4bb;border-top:0;border-radius:4px 4px 12px 12px;overflow:hidden;background:#13211f}#row button span{position:absolute;left:0;right:0;bottom:0;background:#d9742f}#row button:active{border-color:var(--ink)}
+#played{display:flex;justify-content:center;gap:8px;margin-top:14px}#played i{width:10px;height:10px;border-radius:50%;background:#2a3835}#played i.on{background:var(--ink)}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Figures made of light in front of a shop at night. Drag to look around, and drag or tap things to move them."></canvas>
+<div id="ui">
+<div id="tap" hidden></div>
+<div id="marks"></div>
+<div id="aim" hidden></div>
+
+<header id="top" hidden>
+  <div><div id="clock">9:10:02 pm</div><p>The last sighting</p></div>
+  <div class="tools">
+    <button class="round" id="dim" aria-label="Darken the camera picture" aria-pressed="true" hidden><svg viewBox="0 0 24 24"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/></svg></button>
+    <button class="round" id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path id="waves" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></button>
+    <button class="round" id="exit">Leave</button>
+  </div>
+</header>
+
+<section id="setup" hidden>
+  <svg viewBox="0 0 84 104" aria-hidden="true"><g fill="none" stroke="#a9bbb3" stroke-width="2"><path d="M12 4v80M72 4v68M12 18h60"/><path d="M20 68V24h44v44M20 35h44M20 46h44M20 57h44" opacity=".7"/><path d="M12 72 20 68H64L76 72V84H12z"/></g><g id="dots"></g></svg>
+  <h2 id="stitle"></h2><p id="stext"></p><p id="warn" aria-live="polite"></p>
+  <div class="row"><button class="btn" id="mark">Mark</button><button class="btn quiet" id="back">Back</button></div>
+</section>
+
+<section id="card" hidden aria-live="polite">
+  <div><h2 id="cname"></h2><p id="cnote"></p></div>
+  <button class="round" id="cclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</section>
+
+<footer id="bottom" hidden>
+  <p id="said" aria-live="polite"></p>
+  <div class="time">
+    <button class="round" id="play" aria-label="Pause"><svg viewBox="0 0 24 24"><path id="picon" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button>
+    <input type="range" id="scrub" min="0" max="28" step="0.02" value="0" aria-label="Move through time">
+    <button id="file">Case file 0/5</button>
+  </div>
+</footer>
+
+<section id="panel" hidden role="dialog" aria-labelledby="ptitle">
+  <div class="head"><h2 id="ptitle"></h2><button class="round" id="pclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div id="pradio" hidden><div class="set"><div class="lamps" id="rlamps" aria-hidden="true"></div><output id="freq">100.3</output><span>MHz</span></div>
+    <div class="dialrow"><button class="round" id="down" aria-label="Down a little">−</button><input type="range" id="tuner" min="880" max="1080" step="1" value="1003" aria-label="Tune the radio"><button class="round" id="up" aria-label="Up a little">+</button></div></div>
+  <div id="pglasses" hidden><div class="set"><div class="lamps" id="glamps" aria-hidden="true"></div><div id="row"></div></div><div id="played" aria-hidden="true"></div><button class="btn quiet" id="restart">Start again</button></div>
+  <div id="pmural" hidden><canvas id="mural" width="1024" height="622" role="img" aria-label="A painted portrait of Vikram Dhar with his hat off, leaning on a cane"></canvas></div>
+  <p id="pmsg" aria-live="polite"></p>
+</section>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-labelledby="sheettitle"><div>
+  <div class="head"><h2 id="sheettitle">Case file</h2>
+    <button class="round" id="sclose" aria-label="Close case file"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <ul id="list"></ul>
+  <h3>Suspects</h3><p class="soft">Tap a name to cross it out.</p>
+  <ul id="people"></ul>
+</div></div>
+
+<div class="sheet" id="end" hidden role="dialog" aria-labelledby="endtitle"><div>
+  <p class="soft">The next echo is here</p>
+  <h2 id="endtitle"></h2>
+  <p>Go there and find the sticker.</p>
+  <div class="stat"><div><strong id="stime">0:00</strong><span>to solve</span></div><div><strong id="swrong">0</strong><span>wrong tries</span></div></div>
+  <div class="acts"><a class="btn" href="office.html">Next: the office</a><button class="btn quiet" id="again">Play again</button></div>
+</div></div>
+
+<main id="intro">
+  <h1>The last sighting</h1>
+  <p>9:10 pm. A tea seller saw Vikram Dhar walk past his own shop in the rain. Half an hour later Vikram was found dead.</p>
+  <p id="how">Walk around him. He can’t see you.</p>
+  <div class="acts"><button class="btn" id="goar" hidden>Start at this shop</button><button class="btn" id="go" disabled>Building the echo…</button></div>
+  <small id="arnote"></small>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/figure.js"></script>
+<script src="js/case.js"></script>
+<script src="js/scene-sighting.js"></script>
+<script src="js/puzzles-shop.js"></script>
+<script src="js/scene-shop.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/app-shop.js"></script>
+</body>
+</html>

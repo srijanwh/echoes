@@ -42,6 +42,9 @@
       if (!ctx) return; if (!tapGain) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); tapGain = ctx.createGain(); tapGain.gain.value = 0; s.buffer = noise(3); s.loop = true; f.type = 'bandpass'; f.frequency.value = 3400; f.Q.value = .5; s.connect(f).connect(tapGain).connect(master); s.start(); }
       tapGain.gain.setTargetAtTime(level, ctx.currentTime, .15);
     },
+    note(p, soft) { // p = 0 to 4, low to high: a spoon on a glass, or the same tune on a small radio
+      if (!ctx || !on) return; const t = ctx.currentTime, f = [392, 440, 523.3, 587.3, 659.3][p]; for (const [k, v] of [[1, .2], [2.76, .06], [5.4, .025]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = soft ? 'triangle' : 'sine'; o.frequency.value = f * k; g.gain.setValueAtTime(v * (soft ? .7 : 1), t); g.gain.exponentialRampToValueAtTime(.0005, t + (soft ? .45 : 1.3) / k ** .5); o.connect(g).connect(master); o.start(t); o.stop(t + 1.4); }
+    },
     toggle() { on = !on; if (ctx) master.gain.setTargetAtTime(on ? .8 : 0, ctx.currentTime, .05); return on; },
     sleep(hidden) { if (ctx) hidden ? ctx.suspend() : ctx.resume(); }
   };

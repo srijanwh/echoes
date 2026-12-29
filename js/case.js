@@ -2,7 +2,7 @@
 (() => {
   // ---- Change these when the real places are chosen ----
   // One or two words, with at most 12 different letters.
-  Echo.NEXT = { lobby: 'STOREFRONT', office: 'DINING ROOM', dinner: 'WASHROOM' };
+  Echo.NEXT = { lobby: 'STOREFRONT', shop: 'OFFICE', office: 'DINING ROOM', dinner: 'WASHROOM' };
 
   Echo.PEOPLE = [
     ['anya', 'Anya Dhar', 'Vikram’s sister. They ran the shop together.'],
