@@ -1,5 +1,7 @@
 // AR on iPhones. Safari has no WebXR, so this gives the scenes a small WebXR of their own, fed by the 8th Wall engine:
-// 8th Wall draws the camera picture on a canvas behind the scene and says where the phone is, in metres, with the floor at 0.
+// 8th Wall draws the camera picture on a canvas behind the scene and says where the phone is, with the floor at 0.
+// It takes the phone to start 1.4 m above the floor. The first two marks of a scene, whose real distance is known, then give the true size.
+// Its other mode works the size out by itself, but moves the whole room whenever it changes its mind.
 // Android phones and computers skip all of this.
 (() => {
   const Echo = window.Echo = window.Echo || {}, ua = navigator.userAgent, table = document.currentScript.dataset.surface === 'table';
@@ -25,23 +27,23 @@
   }).catch(() => {});
 
   // ---- Where the phone is ----
-  let real = null, started = false, badAt = 0; // real: the engine's last answer
+  let real = null, started = false, badAt = 0, size = 1, dropped = false; // real: the engine's last answer. dropped: it has thrown its map away
   const one = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), here = new THREE.Matrix4();
   const heard = r => {
-    const good = r.trackingStatus === 'NORMAL', now = performance.now(); if (good) { started = true; badAt = 0; } else badAt = badAt || now;
-    pos.set(r.position.x, r.position.y, r.position.z); quat.set(r.rotation.x, r.rotation.y, r.rotation.z, r.rotation.w); here.compose(pos, quat, one);
+    const good = r.trackingStatus === 'NORMAL', now = performance.now(); if (good) { started = true; badAt = 0; if (dropped) { dropped = false; heights = []; dispatchEvent(new Event('echoes-moved')); } } else { badAt = badAt || now; if (started && r.trackingReason === 'INITIALIZING') dropped = true; }
+    pos.set(r.position.x, r.position.y, r.position.z).multiplyScalar(size); quat.set(r.rotation.x, r.rotation.y, r.rotation.z, r.rotation.w); here.compose(pos, quat, one);
     real = { matrix: new Float32Array(here.elements), projection: new Float32Array(r.intrinsics) };
   };
-  const known = () => !!real && started && !(badAt && performance.now() - badAt > 1500); // a short wobble isn't worth stopping for
+  const known = () => !!real && started && !dropped && !(badAt && performance.now() - badAt > 400); // a short wobble isn't worth stopping for, but without a picture the place soon runs off
 
   // ---- What the middle of the screen points at ----
   // The engine puts the floor at 0 and only gives loose points, so the height of the surface is the middle one of many points.
-  const BAND = table ? [.55, .95, .75] : [-.25, .25, 0]; let heights = [];
+  const BAND = table ? [.5, 1.1, .75] : [-.25, .25, 0]; let heights = [];
   const surface = () => {
     if (!known()) return null; const d = new THREE.Vector3(0, 0, -1).applyQuaternion(quat);
     for (const [x, y] of [[.5, .5], [.46, .5], [.54, .5], [.5, .47], [.5, .53]]) for (const h of XR8.XrController.hitTest(x, y, ['FEATURE_POINT']) || []) if (h.position.y > BAND[0] && h.position.y < BAND[1]) heights.push(h.position.y);
-    heights = heights.slice(-90); const y = heights.length < 12 ? BAND[2] : [...heights].sort((a, b) => a - b)[heights.length >> 1], k = d.y < -.08 ? (y - pos.y) / d.y : 0;
-    return k > .15 && k < 8 ? new Float32Array(new THREE.Matrix4().makeTranslation(pos.x + d.x * k, y, pos.z + d.z * k).elements) : null;
+    heights = heights.slice(-90); const y = heights.length < 12 ? BAND[2] : [...heights].sort((a, b) => a - b)[heights.length >> 1], up = y * size, k = d.y < -.08 ? (up - pos.y) / d.y : 0;
+    return k > .15 && k < 8 ? new Float32Array(new THREE.Matrix4().makeTranslation(pos.x + d.x * k, up, pos.z + d.z * k).elements) : null;
   };
 
   // ---- The parts of WebXR that three.js and the scenes use ----
@@ -70,10 +72,10 @@
     if ((await Promise.all(asks)).some(a => a !== 'granted')) throw new Error('motion access was refused');
     await ready; if (now) await now.end();
     const view = document.getElementById('view'), canvas = document.createElement('canvas'); canvas.id = 'camera'; canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block'; fill(canvas); view.before(canvas); view.style.pointerEvents = 'none';
-    real = null; started = false; badAt = 0; heights = []; const lens = () => XR8.XrController.updateCameraProjectionMatrix({ cam: { pixelRectWidth: canvas.width, pixelRectHeight: canvas.height, nearClipPlane: .05, farClipPlane: 60 }, origin: { x: 0, y: 1.5, z: 0 }, facing: { w: 1, x: 0, y: 0, z: 0 } });
+    real = null; started = dropped = false; badAt = 0; size = 1; heights = []; const lens = () => XR8.XrController.updateCameraProjectionMatrix({ cam: { pixelRectWidth: canvas.width, pixelRectHeight: canvas.height, nearClipPlane: .05, farClipPlane: 60 }, origin: { x: 0, y: 1.4, z: 0 }, facing: { w: 1, x: 0, y: 0, z: 0 } });
     try {
       await new Promise((ok, no) => {
-        XR8.clearCameraPipelineModules(); XR8.XrController.configure({ scale: 'absolute', disableWorldTracking: false });
+        XR8.clearCameraPipelineModules(); XR8.XrController.configure({ scale: 'responsive', disableWorldTracking: false });
         XR8.addCameraPipelineModules([XR8.GlTextureRenderer.pipelineModule(), XR8.XrController.pipelineModule(), {
           name: 'echoes', onStart: lens, onException: e => no(e instanceof Error ? e : new Error(String(e))),
           onCameraStatusChange: ({ status }) => { if (status === 'failed') no(new Error('the camera didn’t open')); if (status === 'hasVideo') ok(); },
@@ -86,6 +88,7 @@
     if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { s.lock = l; }, () => {}); return s;
   };
   Echo.xr = { // not put on navigator.xr: the engine looks there while it starts, and would wait for itself
+    get size() { return size; }, resize(k) { size *= k; pos.multiplyScalar(k); if (real) for (const i of [12, 13, 14]) real.matrix[i] *= k; },
     isSessionSupported: async mode => mode === 'immersive-ar' && ready.then(() => true, () => false),
     async requestSession() { const b = document.getElementById('goar'); b.disabled = true; try { return await open(); } finally { b.disabled = false; } }
   };

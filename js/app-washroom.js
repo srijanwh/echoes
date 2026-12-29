@@ -117,6 +117,7 @@
     if (n === LAST) { S.outline.visible = S.bare = false; $('setup').hidden = $('aim').hidden = true; clearMarks(); makeAnchor = true; if (again.on) again.done(); else begin(); return; }
     const p = setup.point; if (!p) { $('warn').textContent = ['Still looking for the floor. Move the phone slowly.', 'Point the phone lower, at the floor.', 'Point the phone lower, at the floor.', 'Point the phone at the mirror.', 'Point the phone at the back of the basin.'][n]; return; }
     if (n === 2) {
+      Echo.size(setup, S.size.towelWall - S.size.doorNear, setup.frame, p, eye);
       const long = Math.hypot(p.x - setup.frame.x, p.z - setup.frame.z); if (long < .4) { $('warn').textContent = 'That is too close to the door frame. Aim at the corner on the other side of the basin.'; return; }
       setup.corner = p.clone(); const c = across(); if (V(eye.x - setup.frame.x, 0, eye.z - setup.frame.z).dot(V(-c.z, 0, c.x)) < 0) { $('warn').textContent = 'The door frame should be on your left and the corner on your right. Go back and mark them again.'; return; }
     }

@@ -100,6 +100,7 @@
     const p = setup.point, warn = t => { $('warn').textContent = t; }; if (!p) return warn(n ? 'Point the phone lower, at the floor.' : 'Still looking for the floor. Move the phone slowly.');
     if (n === 2 && flatTo(setup.edge, p).length() < .5) return warn('That is too close to the edge of the wall. Aim at the door frame, beside the water cooler.');
     if (n === 3) {
+      Echo.size(setup, S.size.corner - S.size.edge, setup.edge, p, eye);
       if (again.on) again.carry(p);
       const a = flatTo(setup.edge, p), long = a.length(); a.normalize(); const d = flatTo(setup.edge, setup.door), along = d.dot(a), off = Math.abs(d.x * a.z - d.z * a.x);
       if (V(eye.x - setup.edge.x, 0, eye.z - setup.edge.z).dot(V(-a.z, 0, a.x)) < 0) return warn('The stairs should be on your left and the corner on your right. Go back and mark them again.');

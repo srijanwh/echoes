@@ -91,6 +91,17 @@
   const onShutter = () => { const r = ray(innerWidth / 2, innerHeight / 2), k = (setup.low.z - r.o.z) / r.d.z; return k > .1 && k < 12 ? S.root.localToWorld(r.o.addScaledVector(r.d, k)) : null; };
   const aimNow = () => { const h = setup.hit; return setup.step === 0 ? h && h.up > .85 && h.p.y < eye.y - .8 ? h.p : null : setup.step < 3 ? onFloor() : setup.step === 3 ? onFloor(setup.floor + S.size.step) : setup.step === 4 ? onShutter() : null; };
   const flatTo = (a, b) => V(b.x - a.x, 0, b.z - a.z);
+  // On an iPhone the step's height isn't known until the size is, and the size comes from the shutter's width, so work both out together:
+  // look again along the two lines of sight that marked the shutter's corners.
+  const sight = () => { const c = view(); return { o: V(0, 0, 0).setFromMatrixPosition(c.matrixWorld), d: V(0, 0, -1).transformDirection(c.matrixWorld) }; }; let lowSight = null;
+  const width = p => {
+    const s = sight(), a = flatTo(setup.left, setup.right).normalize(), n = V(-a.z, 0, a.x), low = S.root.localToWorld(setup.low.clone()); if (!Echo.xr || !Echo.xr.resize || !lowSight) return low; let k = 1;
+    for (let i = 0; i < 8; i++) {
+      low.copy(lowSight.o).addScaledVector(lowSight.d, (setup.floor + S.size.step / k - lowSight.o.y) / lowSight.d.y); p.copy(s.o).addScaledVector(s.d, V(low.x - s.o.x, 0, low.z - s.o.z).dot(n) / s.d.dot(n));
+      const w = flatTo(low, p).dot(a); if (!(w > .5)) break; k = (S.size.right - S.size.left) / w;
+    }
+    Echo.size(setup, S.size.right - S.size.left, low, p, eye, lowSight.o); square(); return low;
+  };
   let anchor = null, makeAnchor = false;
   // The root sits so that the step's left end is where it was marked and the step runs along +x.
   const square = () => { const a = flatTo(setup.left, setup.right).normalize(), { corner: X, front: Z } = S.size; S.root.rotation.set(0, Math.atan2(-a.z, a.x), 0); S.root.position.set(setup.left.x - a.x * X + a.z * Z, setup.floor, setup.left.z - a.z * X - a.x * Z); S.root.updateMatrixWorld(true); };
@@ -106,9 +117,10 @@
     }
     if (n === 3) {
       const q = S.root.worldToLocal(p.clone()); if (q.z > .65 || q.z < -.8) return warn('That isn’t where the shutter meets the step. Aim at the bottom of the shutter.');
-      if (q.x < S.size.corner - .1 || q.x > S.size.corner + 1.7) return warn('Aim at the left corner of the shutter, near the alley.'); setup.low = q;
+      if (q.x < S.size.corner - .1 || q.x > S.size.corner + 1.7) return warn('Aim at the left corner of the shutter, near the alley.'); setup.low = q; lowSight = sight();
     }
     if (n === 4) {
+      setup.low = S.root.worldToLocal(width(p)); // the shutter's width gives the size
       const q = S.root.worldToLocal(p.clone()); if (q.x - setup.low.x < 2.2 || q.x - setup.low.x > 7) return warn('Aim at the right corner of the same shutter.'); if (q.y < 1.9 || q.y > 4.6) return warn('Aim higher, at the top of the shutter.');
       setup.box = { left: setup.low.x, right: q.x, top: q.y, z: setup.low.z };
     }
@@ -119,7 +131,7 @@
   const clearMarks = () => { for (const m of [ring, line, ...posts]) m.visible = false; };
 
   // Marking again keeps the puzzle where it was
-  const again = Echo.realign({ G, setup, path: [0, 1, 2, 5], level: s => s.floor, a: s => s.left, b: s => s.right, carry: () => {}, busy: () => false, stepOut, fit,
+  const again = Echo.realign({ G, setup, path: [0, 1, 2, 5], whole: [0, 1, 2, 3, 4, 5], level: s => s.floor, a: s => s.left, b: s => s.right, carry: () => {}, busy: () => false, stepOut, fit,
     close: () => { closeCard(); closePanel(); grip = null; anchor = null; makeAnchor = false; }, show: () => { S.outline.visible = false; S.root.visible = true; clearMarks(); makeAnchor = true; }, setPlay: on => setPlay(on), say: (t, n) => say(t, n) });
 
   // ---- AR session ----

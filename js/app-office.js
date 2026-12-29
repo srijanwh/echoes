@@ -94,6 +94,7 @@
     if (n === LAST) { S.outline.visible = false; $('setup').hidden = $('aim').hidden = true; clearMarks(); makeAnchor = true; if (again.on) again.done(); else begin(); return; }
     const p = setup.point, warn = t => { $('warn').textContent = t; }; if (!p) return warn(n ? 'Point the phone lower, at the floor.' : 'Still looking for the floor. Move the phone slowly.');
     if (n === 2) {
+      Echo.size(setup, S.size.right - S.size.window, setup.post, p, eye);
       const a = flatTo(p, setup.post), long = a.length(); a.normalize(); if (V(eye.x - p.x, 0, eye.z - p.z).dot(V(-a.z, 0, a.x)) < 0) return warn('The window should be to the left of the wooden post. Go back and mark the post again.');
       if (long < 1.5) return warn('That is too close to the wooden post. Aim below the left edge of the window, not the right one.');
     }

@@ -85,6 +85,7 @@
     if (setup.step === 4) { S.outline.visible = false; S.anya.group.visible = true; $('setup').hidden = $('aim').hidden = true; ring.visible = line.visible = pins[0].visible = pins[1].visible = false; makeAnchor = true; if (again.on) again.done(); else begin(); return; }
     const p = setup.point; if (!p) { $('warn').textContent = setup.step ? 'Point the phone a little lower.' : 'Still looking for the table. Move the phone slowly.'; return; }
     if (navigator.vibrate) navigator.vibrate(20);
+    if (setup.step === 2) Echo.size(setup, T.length, setup.c[0], p, eye);
     if (setup.step === 0) setup.top = p.y; else if (setup.step < 3) { setup.c[setup.step - 1] = p.clone(); } else setup.door = p.clone();
     setup.step = again.next(setup.step); stepOut(); if (setup.step === 4) fit();
   };
@@ -284,7 +285,7 @@
     if (G.mode === 'setup') {
       const p = setup.point = aimNow(); $('aim').classList.toggle('ok', !!p); ring.visible = !!p; if (p) ring.position.copy(p);
       for (const i of [0, 1]) { pins[i].visible = setup.step > i + 1 && setup.step < 4; if (pins[i].visible) pins[i].position.copy(setup.c[i]); }
-      line.visible = setup.step === 2 && !!p; if (line.visible) { const a = setup.c[0]; lineGeo.attributes.position.array.set([a.x, a.y, a.z, p.x, p.y, p.z]); lineGeo.attributes.position.needsUpdate = true; $('warn').textContent = `${a.distanceTo(p).toFixed(2)} m from corner 1. It should be about ${T.length.toFixed(2)} m.`; }
+      line.visible = setup.step === 2 && !!p; if (line.visible) { const a = setup.c[0]; lineGeo.attributes.position.array.set([a.x, a.y, a.z, p.x, p.y, p.z]); lineGeo.attributes.position.needsUpdate = true; if (!Echo.xr || Echo.xr.size !== 1) $('warn').textContent = `${a.distanceTo(p).toFixed(2)} m from corner 1. It should be about ${T.length.toFixed(2)} m.`; }
     }
     renderer.render(scene, cam);
 
