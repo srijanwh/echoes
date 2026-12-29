@@ -13,6 +13,7 @@ form .btn{width:100%;margin-top:12px}form .note{margin:14px 0 0}form{margin-bott
 dl{margin:32px 0 24px;border-bottom:1px solid var(--line)}dl div{display:flex;justify-content:space-between;gap:20px;padding:13px 0;border-top:1px solid var(--line)}dt{color:var(--soft)}dd{margin:0;text-align:right;font-weight:700}
 #teamcode{letter-spacing:.16em;user-select:text;-webkit-user-select:text}
 a.btn:focus-visible,#found a:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
+#change{margin-bottom:24px}
 /* The organiser's page */
 .row{padding:16px 0;border-top:1px solid var(--line)}.row b{display:block}.row p{margin:2px 0 0;color:var(--soft)}.row .acts{margin-top:12px;gap:8px}.row .btn{min-height:44px;padding:0 18px}
 .row .said{color:var(--lamp)}.row .said:empty{display:none}

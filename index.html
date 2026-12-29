@@ -16,15 +16,16 @@
 <main>
   <section id="join" hidden>
     <h1>Echoes</h1>
-    <p>Vikram Dhar, an antique dealer, was found dead at 9:40 tonight. Five moments from his last evening are still there, in five real places. Find them, solve them, and name the killer first.</p>
+    <p id="story">Vikram Dhar, an antique dealer, was found dead at 9:40 tonight. Five moments from his last evening are still there, in five real places. Find them, solve them, and name the killer first.</p>
     <p id="pending" class="note" hidden>Already playing? Type your name and team code as your game shows them, and this echo will open in the same game.</p>
+    <p id="changing" class="note" hidden></p>
     <form id="form">
       <label for="nick">Your name</label><input id="nick" maxlength="20" autocomplete="nickname" autocapitalize="words" required>
       <div id="teamrow" hidden><label for="code">Team code</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
       <p id="formmsg" class="note" role="alert"></p>
-      <button class="btn" id="enter">Play</button><button class="btn quiet" type="button" id="swap">I have a team code</button>
+      <button class="btn" id="enter">Start a new team</button><button class="btn quiet" type="button" id="swap">Join a friend’s team</button><button class="btn quiet" type="button" id="stay" hidden>Back to my team</button>
     </form>
-    <p class="soft small">Up to 4 people can play as one team. The first player joins alone and shares the code.</p>
+    <p class="soft small">Up to 4 people can play as one team. One of you starts it and shares the code. The others join with that code.</p>
   </section>
 
   <section id="app" hidden>
@@ -40,6 +41,7 @@
     <div class="acts"><a class="btn" id="openecho" hidden></a><button class="btn" id="retry" hidden>Try again</button></div>
     <div id="foundbox" hidden><h2>Echoes you have found</h2><ul id="found"></ul></div>
     <dl><div><dt>Team code</dt><dd id="teamcode"></dd></div><div><dt>Players</dt><dd id="players"></dd></div></dl>
+    <button class="btn quiet" id="change">Change team</button>
     <p class="soft small">Walk, don’t run, and look up from your phone near roads. Never go anywhere that feels unsafe.</p>
   </section>
 </main>

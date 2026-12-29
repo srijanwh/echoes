@@ -19,6 +19,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lamp);outline-o
 #clock{font:600 25px/1.1 Fraunces,Georgia,serif;font-variant-numeric:tabular-nums}
 #top p{color:var(--soft);font-size:14px}
 .round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#0d1918cc}
+#realign{position:absolute;right:16px;top:calc(64px + env(safe-area-inset-top));width:auto;padding:0 16px;border-radius:22px;font-weight:700}body:not(.ar) #realign{display:none}
 .round svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tools{display:flex;gap:8px}
 

@@ -92,7 +92,7 @@
   const LAST = 5, setup = { step: 0, floor: 0, frame: null, corner: null, mirror: null, basin: 0, hit: null, point: null };
   const DOTS = [[36, 99], [24, 92], [76, 92], [50, 36], [50, 62]];
   const stepOut = () => {
-    const n = setup.step, [a, b, c] = STEPS[n]; $('stitle').textContent = a; $('stext').textContent = b; $('mark').textContent = c; $('warn').textContent = ''; $('back').hidden = n === 0; $('aim').hidden = n === LAST;
+    const n = setup.step, [a, b, c] = STEPS[n]; $('stitle').textContent = a; $('stext').textContent = b; $('mark').textContent = c; $('warn').textContent = ''; again.label(n); $('aim').hidden = n === LAST;
     $('dots').replaceChildren(...DOTS.map((p, i) => { const d = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); d.setAttribute('cx', p[0]); d.setAttribute('cy', p[1]); d.setAttribute('r', i === n ? 6 : 3.5); d.setAttribute('fill', i === n ? '#ff6a54' : i < n ? '#f6eedf' : '#48605a'); return d; }));
     S.root.visible = n === LAST; S.bare = n === LAST; S.outline.visible = true; if (n === LAST) G.t = 10.4; // a moment when the cane hangs on the basin
   };
@@ -114,7 +114,7 @@
   };
   $('mark').onclick = () => {
     const n = setup.step;
-    if (n === LAST) { S.outline.visible = S.bare = false; $('setup').hidden = $('aim').hidden = true; clearMarks(); makeAnchor = true; begin(); return; }
+    if (n === LAST) { S.outline.visible = S.bare = false; $('setup').hidden = $('aim').hidden = true; clearMarks(); makeAnchor = true; if (again.on) again.done(); else begin(); return; }
     const p = setup.point; if (!p) { $('warn').textContent = ['Still looking for the floor. Move the phone slowly.', 'Point the phone lower, at the floor.', 'Point the phone lower, at the floor.', 'Point the phone at the mirror.', 'Point the phone at the back of the basin.'][n]; return; }
     if (n === 2) {
       const long = Math.hypot(p.x - setup.frame.x, p.z - setup.frame.z); if (long < .4) { $('warn').textContent = 'That is too close to the door frame. Aim at the corner on the other side of the basin.'; return; }
@@ -122,10 +122,14 @@
     }
     if (navigator.vibrate) navigator.vibrate(20);
     if (n === 0) setup.floor = p.y; else if (n === 1) setup.frame = p.clone(); else if (n === 3) setup.mirror = p.clone(); else if (n === 4) setup.basin = p.y;
-    setup.step++; stepOut(); if (setup.step === LAST) fit();
+    setup.step = again.next(n); stepOut(); if (setup.step === LAST) fit();
   };
-  $('back').onclick = () => { setup.step = Math.max(0, setup.step - 1); stepOut(); };
+  $('back').onclick = () => { if (again.on && !setup.step) return again.cancel(); setup.step = Math.max(0, again.prev(setup.step)); stepOut(); };
   const clearMarks = () => { for (const m of [ring, line, ...pins]) m.visible = false; };
+
+  // Marking again keeps the puzzle where it was
+  const again = Echo.realign({ G, setup, path: [0, 1, 2, 5], level: s => s.floor, a: s => s.frame, b: s => s.corner, carry: (s, move, up) => { setup.mirror = move(s.mirror); setup.basin = s.basin + up; }, busy: () => G.busy, stepOut, fit,
+    close: () => { closeCard(); closePanel(); taps = []; anchor = null; makeAnchor = false; }, show: () => { S.outline.visible = S.bare = false; S.root.visible = true; clearMarks(); makeAnchor = true; }, setPlay: on => setPlay(on), say: (t, n) => say(t, n) });
 
   // ---- AR session ----
   let hits = null, lostAt = 0, tracked = false;
@@ -134,8 +138,8 @@
     let session;
     try { session = await xr.requestSession('immersive-ar', { requiredFeatures: ['local-floor', 'hit-test'], optionalFeatures: ['dom-overlay', 'anchors'], domOverlay: { root: $('ui') } }); }
     catch (e) { $('arnote').textContent = 'AR couldn’t start: ' + (e.message || e.name) + '. ' + (Echo.arFix || 'Check that camera access is allowed and Google Play Services for AR is up to date.'); return; }
-    document.body.classList.add('ar'); shared.uAR.value = 1; veil.visible = true; anchor = null; makeAnchor = false; tracked = false; lostAt = 0;
-    session.addEventListener('end', () => { hits = null; anchor = null; document.body.classList.remove('ar'); shared.uAR.value = 0; veil.visible = false; S.root.position.set(0, 0, 0); S.root.rotation.set(0, 0, 0); S.fit(); leave(); resize(); });
+    document.body.classList.add('ar'); shared.uAR.value = 1; veil.visible = true; again.stop(); anchor = null; makeAnchor = false; tracked = false; lostAt = 0;
+    session.addEventListener('end', () => { again.stop(); hits = null; anchor = null; document.body.classList.remove('ar'); shared.uAR.value = 0; veil.visible = false; S.root.position.set(0, 0, 0); S.root.rotation.set(0, 0, 0); S.fit(); leave(); resize(); });
     G.mode = 'setup'; Object.assign(setup, { step: 0, frame: null, corner: null, mirror: null, hit: null, point: null }); $('intro').hidden = true; $('setup').hidden = false; $('dim').hidden = false; stepOut();
     // This three.js version trips over Chrome's newer layers setting, so hide it and use the plain camera layer.
     if (window.XRRenderState) try { Object.defineProperty(XRRenderState.prototype, 'layers', { get: () => undefined, configurable: true }); } catch (e) {}

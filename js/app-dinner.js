@@ -58,7 +58,7 @@
   const setup = { step: 0, top: 0, c: [null, null], door: null, hit: null, point: null };
   const DOTS = [[42, 46], [20, 84], [20, 8], [78, 84]];
   const stepOut = () => {
-    const [a, b, c] = STEPS[setup.step]; $('stitle').textContent = a; $('stext').textContent = b; $('mark').textContent = c; $('warn').textContent = ''; $('back').hidden = setup.step === 0; $('aim').hidden = setup.step === 4;
+    const [a, b, c] = STEPS[setup.step]; $('stitle').textContent = a; $('stext').textContent = b; $('mark').textContent = c; $('warn').textContent = ''; again.label(setup.step); $('aim').hidden = setup.step === 4;
     $('dots').replaceChildren(...DOTS.map((p, i) => { const d = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); d.setAttribute('cx', p[0]); d.setAttribute('cy', p[1]); d.setAttribute('r', i === setup.step ? 6 : 3.5); d.setAttribute('fill', i === setup.step ? '#ff6a54' : i < setup.step ? '#f6eedf' : '#48605a'); return d; }));
     S.root.visible = setup.step === 4; S.outline.visible = true; S.anya.group.visible = setup.step !== 4;
   };
@@ -82,13 +82,17 @@
     return off;
   };
   $('mark').onclick = () => {
-    if (setup.step === 4) { S.outline.visible = false; S.anya.group.visible = true; $('setup').hidden = $('aim').hidden = true; ring.visible = line.visible = pins[0].visible = pins[1].visible = false; makeAnchor = true; begin(); return; }
+    if (setup.step === 4) { S.outline.visible = false; S.anya.group.visible = true; $('setup').hidden = $('aim').hidden = true; ring.visible = line.visible = pins[0].visible = pins[1].visible = false; makeAnchor = true; if (again.on) again.done(); else begin(); return; }
     const p = setup.point; if (!p) { $('warn').textContent = setup.step ? 'Point the phone a little lower.' : 'Still looking for the table. Move the phone slowly.'; return; }
     if (navigator.vibrate) navigator.vibrate(20);
     if (setup.step === 0) setup.top = p.y; else if (setup.step < 3) { setup.c[setup.step - 1] = p.clone(); } else setup.door = p.clone();
-    setup.step++; stepOut(); if (setup.step === 4) fit();
+    setup.step = again.next(setup.step); stepOut(); if (setup.step === 4) fit();
   };
-  $('back').onclick = () => { setup.step = Math.max(0, setup.step === 4 && $('warn').textContent ? 1 : setup.step - 1); stepOut(); };
+  $('back').onclick = () => { if (again.on) { if (!setup.step) return again.cancel(); setup.step = again.prev(setup.step); return stepOut(); } setup.step = Math.max(0, setup.step === 4 && $('warn').textContent ? 1 : setup.step - 1); stepOut(); };
+
+  // Marking again keeps the puzzle where it was
+  const again = Echo.realign({ G, setup, path: [0, 1, 2, 4], level: s => s.top, a: s => s.c[0], b: s => s.c[1], carry: (s, move) => { setup.door = move(s.door); }, busy: () => G.pass, stepOut, fit,
+    close: () => { closeCard(); closePanel(); anchor = null; makeAnchor = false; }, show: () => { S.outline.visible = false; S.anya.group.visible = true; S.root.visible = true; ring.visible = line.visible = pins[0].visible = pins[1].visible = false; makeAnchor = true; }, setPlay: on => setPlay(on), say: (t, n) => say(t, n) });
 
   // ---- AR session ----
   let hits = null;
@@ -97,8 +101,8 @@
     let session;
     try { session = await xr.requestSession('immersive-ar', { requiredFeatures: ['local-floor', 'hit-test'], optionalFeatures: ['dom-overlay', 'anchors'], domOverlay: { root: $('ui') } }); }
     catch (e) { $('arnote').textContent = 'AR couldn’t start: ' + (e.message || e.name) + '. ' + (Echo.arFix || 'Check that camera access is allowed and Google Play Services for AR is up to date.'); return; }
-    document.body.classList.add('ar'); shared.uAR.value = 1; veil.visible = true; S.shell.visible = false; anchor = null; makeAnchor = false; tracked = false; lostAt = 0;
-    session.addEventListener('end', () => { hits = null; anchor = null; document.body.classList.remove('ar'); shared.uAR.value = 0; veil.visible = false; S.root.position.set(0, 0, 0); S.root.rotation.set(0, 0, 0); S.setTable(T.height); S.setDoor(HOME.x, HOME.z); leave(); resize(); });
+    document.body.classList.add('ar'); shared.uAR.value = 1; veil.visible = true; S.shell.visible = false; again.stop(); anchor = null; makeAnchor = false; tracked = false; lostAt = 0;
+    session.addEventListener('end', () => { again.stop(); hits = null; anchor = null; document.body.classList.remove('ar'); shared.uAR.value = 0; veil.visible = false; S.root.position.set(0, 0, 0); S.root.rotation.set(0, 0, 0); S.setTable(T.height); S.setDoor(HOME.x, HOME.z); leave(); resize(); });
     G.mode = 'setup'; Object.assign(setup, { step: 0, c: [null, null], door: null, hit: null }); $('intro').hidden = true; $('setup').hidden = false; $('dim').hidden = false; stepOut();
     // This three.js version trips over Chrome's newer layers setting, so hide it and use the plain camera layer.
     if (window.XRRenderState) try { Object.defineProperty(XRRenderState.prototype, 'layers', { get: () => undefined, configurable: true }); } catch (e) {}

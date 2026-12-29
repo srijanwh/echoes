@@ -20,7 +20,9 @@
   };
   const race = Echo.race = {
     on: !!host, send, PAGES, get me() { return me; }, now: () => Date.now() + (me.skew || 0), names: l => l.length < 2 ? l[0] : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1],
-    join: async (name, team) => take(await send({ do: 'join', name, team })),
+    async join(name, team) { // from: the team this phone is leaving, if any
+      latest(); const r = await send({ do: 'join', name, team, from: me.key }); if (r.key && r.key !== me.key) { me = {}; save(KEY, null); } return take(r);
+    },
     // A solved scene is remembered until the server has heard of it, because some places have no signal
     async flush() { latest(); for (const [id, word] of Object.entries(me.owed || {})) { const r = take(await send({ do: 'solved', key: me.key, id, word })); if (!me.key) return r; delete me.owed[id]; save(KEY, me); } },
     async state() { const r = await race.flush(); return r || take(await send({ do: 'state', key: me.key })); },
@@ -40,6 +42,7 @@
   if (test) { Echo.NEXT = { ...test.words }; return; }
   if (!me.key || !me.team.open.includes(scene)) { location.replace('./'); return; } // only a sticker opens a scene
   Echo.NEXT = { ...me.team.words };
+  { const a = document.createElement('a'); a.className = 'btn quiet'; a.href = './'; a.textContent = 'Back to your team'; document.querySelector('#intro .acts').append(a); }
   const tell = text => { const b = document.createElement('div'); b.id = 'news'; b.setAttribute('role', 'status'); b.textContent = text; b.style.cssText = 'position:fixed;left:16px;right:16px;top:calc(76px + env(safe-area-inset-top));max-width:480px;margin:auto;padding:14px 18px;border-radius:14px;background:#f6eedf;color:#101b1a;font-weight:700;text-align:center;pointer-events:none;z-index:9'; document.getElementById('ui').append(b); setTimeout(() => b.remove(), 12000); };
   const watch = async () => {
     if (document.hidden) return; const over = !!me.winner;
