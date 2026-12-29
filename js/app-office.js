@@ -2,6 +2,7 @@
 (async () => {
   const $ = id => document.getElementById(id), { V, sm, shared, sound } = Echo, RAD = Math.PI / 180;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const xr = Echo.xr || navigator.xr; // iPhones get theirs from iphone-ar.js
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas: $('view'), alpha: true, antialias: true, powerPreference: 'high-performance' }); }
   catch (e) { $('go').textContent = 'This browser can’t show 3D'; return; }
@@ -111,8 +112,8 @@
   const startAR = async () => {
     sound.start();
     let session;
-    try { session = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['local-floor', 'hit-test'], optionalFeatures: ['dom-overlay', 'anchors'], domOverlay: { root: $('ui') } }); }
-    catch (e) { $('arnote').textContent = 'AR couldn’t start: ' + (e.message || e.name) + '. Check that camera access is allowed and Google Play Services for AR is up to date.'; return; }
+    try { session = await xr.requestSession('immersive-ar', { requiredFeatures: ['local-floor', 'hit-test'], optionalFeatures: ['dom-overlay', 'anchors'], domOverlay: { root: $('ui') } }); }
+    catch (e) { $('arnote').textContent = 'AR couldn’t start: ' + (e.message || e.name) + '. ' + (Echo.arFix || 'Check that camera access is allowed and Google Play Services for AR is up to date.'); return; }
     document.body.classList.add('ar'); shared.uAR.value = 1; veil.visible = true; anchor = null; makeAnchor = false; tracked = false; lostAt = 0;
     session.addEventListener('end', () => { hits = null; anchor = null; document.body.classList.remove('ar'); shared.uAR.value = 0; veil.visible = false; S.root.position.set(0, 0, 0); S.root.rotation.set(0, 0, 0); S.fit(); leave(); resize(); });
     G.mode = 'setup'; Object.assign(setup, { step: 0, post: null, window: null, desk: null, hit: null, point: null }); $('intro').hidden = true; $('setup').hidden = false; $('dim').hidden = false; stepOut();
@@ -242,7 +243,7 @@
       setup.hit = null;
       const seen = !!xr.getViewerPose(space); if (!seen) lostAt = lostAt || now; else { lostAt = 0; tracked = true; }
       if (seen && /^(The phone lost|Looking for)/.test($('warn').textContent)) $('warn').textContent = '';
-      if (lostAt && now - lostAt > 600) { if (G.mode === 'setup') $('warn').textContent = tracked ? 'The phone lost its place. Move it slowly and point it at the floor.' : 'Looking for the room. Hold the phone up and move it slowly from side to side.'; else say('The phone lost its place. Move it slowly.', 1); }
+      if (lostAt && now - lostAt > 600) { if (G.mode === 'setup') $('warn').textContent = tracked ? 'The phone lost its place. Move it slowly and point it at the floor.' : 'Looking for the room. ' + (Echo.arLook || 'Hold the phone up and move it slowly from side to side.'); else say('The phone lost its place. Move it slowly.', 1); }
       if (hits && G.mode === 'setup') { const r = xr.getHitTestResults(hits)[0], pose = r && r.getPose(space); if (pose) { hm.fromArray(pose.transform.matrix); setup.hit = { p: V(0, 0, 0).setFromMatrixPosition(hm), up: V(0, 1, 0).transformDirection(hm).y }; } }
       if (makeAnchor) { makeAnchor = false; if (xr.createAnchor) { const p = S.root.position, q = S.root.quaternion; xr.createAnchor(new XRRigidTransform({ x: p.x, y: p.y, z: p.z }, { x: q.x, y: q.y, z: q.z, w: q.w }), space).then(a => { anchor = a; }, () => {}); } }
       if (anchor && xr.trackedAnchors && xr.trackedAnchors.has(anchor)) { const pose = xr.getPose(anchor.anchorSpace, space); if (pose) { const p = pose.transform.position, q = pose.transform.orientation; S.root.position.set(p.x, p.y, p.z); qy.set(q.x, q.y, q.z, q.w); S.root.rotation.set(0, new THREE.Euler().setFromQuaternion(qy, 'YXZ').y, 0); } }
@@ -282,7 +283,7 @@
   };
   $('go').disabled = false; $('go').textContent = 'View in 3D';
   const noAR = why => { $('arnote').textContent = why; };
-  if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-ar').then(ok => { if (ok) { $('goar').hidden = false; $('go').classList.add('quiet'); $('arnote').textContent = 'Clear the floor in front of the desk, and keep the lights on.'; } else noAR('This device can’t show AR in the browser, so you’ll see it in 3D.'); }, () => noAR('AR is blocked on this page. You can still view it in 3D.'));
+  if (xr && xr.isSessionSupported) xr.isSessionSupported('immersive-ar').then(ok => { if (ok) { $('goar').hidden = false; $('go').classList.add('quiet'); $('arnote').textContent = 'Clear the floor in front of the desk, and keep the lights on.'; } else noAR('This device can’t show AR in the browser, so you’ll see it in 3D.'); }, () => noAR('AR is blocked on this page. You can still view it in 3D.'));
   else noAR(isSecureContext ? 'This browser doesn’t support AR. On Android, use Chrome. You can still view it in 3D.' : 'AR needs a secure address (https). You can still view it in 3D.');
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { document.documentElement.dataset.saved = 'yes'; }, () => {});
   Echo.debug = { G, S, orbit, setup, open, setPlay, begin, fit, stepOut, stage, openPanel, touch, dial, toScreen, eye, wide, frame, renderer, scene, view };

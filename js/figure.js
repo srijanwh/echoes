@@ -46,7 +46,9 @@
     for (const [, k] of LR) rig.grip[k] = j['grip' + k].clone().applyMatrix4(handFrame(j, k).invert());
     people[name] = { geo, tex, rig, solid: head.solid, restInv: matrices(j).map(m => m.invert()) };
   };
-  const loadPeople = names => Promise.all(names.map(loadOne));
+  // One dropped download on a weak signal shouldn't cost the whole scene, so each ghost gets three tries.
+  const tries = async name => { for (let left = 2; ; left--) try { return await loadOne(name); } catch (e) { if (!left) throw e; await new Promise(r => setTimeout(r, 700)); } };
+  const loadPeople = names => Promise.all(names.map(tries));
 
   // ---- The ghost look ----
   const NOISE = `
