@@ -2,78 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Echoes: last sighting</title>
-<meta name="claude:search" content="A 3D detective game scene viewed on a phone or computer. The player looks around a rainy night street drawn in glowing particles, scrubs time back and forth, collects evidence and picks the two pieces that contradict each other. Dark street, lamp light, faceless figures. Similar to a point-and-click mystery or an outdoor escape game.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
-<link rel="stylesheet" href="css/echoes.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Echoes</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050b0b">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#050b0b">
-<meta name="robots" content="noindex">
+<style>body{margin:0;background:#050b0b}a{color:#f3ead7;font:17px system-ui;position:fixed;left:24px;bottom:32px}</style>
+<!-- The game starts at the first sticker. replace() keeps this page out of the Back button's way. -->
+<script>location.replace('lobby.html');</script>
+<noscript><meta http-equiv="refresh" content="0;url=lobby.html"></noscript>
 </head>
-<body>
-<canvas id="view" aria-label="A rainy street at night, drawn in points of light. Drag to look around."></canvas>
-<div id="marks"></div>
-
-<header id="top" hidden>
-  <div><div id="clock">9:10:02 pm</div><p>The last sighting</p></div>
-  <div class="tools">
-    <button class="round" id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path id="waves" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></button>
-    <button class="round" id="tilt" aria-label="Turn the phone to look" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="1.800"/><path d="M4.500 8.500 2.500 12l2 3.500M19.500 8.500l2 3.500-2 3.500"/></svg></button>
-  </div>
-</header>
-
-<button class="edge l" id="el" hidden>← This way</button>
-<button class="edge r" id="er" hidden>This way →</button>
-
-<section id="card" hidden aria-live="polite">
-  <div><h2 id="cname"></h2><p id="cnote"></p></div>
-  <button class="round" id="cclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-</section>
-
-<footer id="bottom" hidden>
-  <p id="said" aria-live="polite"></p>
-  <div class="time">
-    <button class="round" id="play" aria-label="Pause"><svg viewBox="0 0 24 24"><path id="picon" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button>
-    <input type="range" id="scrub" min="0" max="27" step="0.02" value="0" aria-label="Move through time">
-    <button id="file">Case file 0/6</button>
-  </div>
-</footer>
-
-<div class="sheet" id="sheet" hidden role="dialog" aria-labelledby="sheettitle"><div>
-  <div class="head"><div><h2 id="sheettitle">Case file</h2><p>An echo never lies, but you can misread it. Choose the two pieces that can’t both be true of the same man.</p></div>
-    <button class="round" id="sclose" aria-label="Close case file"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <ul id="list"></ul>
-  <h3>Suspects</h3><p class="soft">Tap a name to cross it out.</p>
-  <ul id="people"></ul>
-  <div class="foot"><p id="verdict" aria-live="polite"></p>
-  <div class="two"><button class="btn" id="judge" disabled>These two don’t fit</button></div></div>
-</div></div>
-
-<div class="sheet" id="end" hidden role="dialog" aria-labelledby="endtitle"><div>
-  <h2 id="endtitle">That was not Vikram.</h2>
-  <p>In the photograph he leans on his cane with his right hand. The man in the street held it in his left. Someone put on Vikram’s coat and hat, and made sure a witness saw them.</p>
-  <p>If Vikram wasn’t the man seen at 9:10, when did he really die?</p>
-  <div class="stat"><div><strong id="stime">0:00</strong><span>to solve</span></div><div><strong id="swrong">0</strong><span>wrong pairs</span></div></div>
-  <div class="acts"><a class="btn" href="dinner.html">Next: the dinner</a><button class="btn quiet" id="again">Play again</button></div>
-</div></div>
-
-<main id="intro">
-  <h1>Echoes</h1>
-  <p>Vikram Dhar, antique dealer, was found dead at 9:40 tonight. Half an hour earlier, a tea seller watched him leave his shop.</p>
-  <p>This is that moment, rebuilt in points of light. It shows how people moved, but never their faces. Look around, move through time and find what is wrong.</p>
-  <div class="acts"><button class="btn" id="go" disabled>Building the echo…</button><button class="btn quiet" id="gotilt" hidden>Turn phone to look</button></div>
-  <small id="how">Drag to look around. Pinch to zoom. Best with sound on.</small>
-</main>
-
-<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="js/particles.js"></script>
-<script src="js/figure.js"></script>
-<script src="js/case.js"></script>
-<script src="js/scene-sighting.js"></script>
-<script src="js/sound.js"></script>
-<script src="js/app.js"></script>
-</body>
+<body><a href="lobby.html">Open Echoes</a></body>
 </html>

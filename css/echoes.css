@@ -40,8 +40,6 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 #marks button{position:fixed;left:0;top:0;width:48px;height:48px;margin:-24px 0 0 -24px;display:grid;place-items:center;will-change:transform}
 #marks i{width:15px;height:15px;border-radius:50%;border:2.5px solid var(--red);background:#ff6a5440;box-shadow:0 0 0 5px #ff6a5426}
 #marks .got i{border-color:var(--ink);background:none;box-shadow:none;width:12px;height:12px;border-width:2px}
-.edge{position:fixed;top:46%;white-space:nowrap;padding:9px 13px;border-radius:20px;background:#0d1918d9;font-size:14px;line-height:1.2;font-weight:700}
-.edge.l{left:12px}.edge.r{right:12px;text-align:right}
 
 #card{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));max-width:620px;margin:auto;padding:16px 16px 16px 20px;border-radius:14px;background:var(--panel);display:flex;gap:16px;align-items:flex-start}
 #card h2{font-size:21px;margin-bottom:4px}
@@ -62,8 +60,6 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 #list .see{flex:none;min-height:44px;padding:0 12px;color:var(--lamp);font-weight:700}
 #list .none{padding:15px 0 15px 36px;color:#7f958c}
 .foot{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));margin:0 -16px calc(-18px - env(safe-area-inset-bottom));padding:12px 16px calc(18px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
-#verdict{margin:0 0 12px;color:var(--lamp)}#verdict:empty{display:none}
-#judge{width:100%}
 
 #intro{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:24px max(20px,calc(50% - 300px)) calc(24px + env(safe-area-inset-bottom));background:linear-gradient(transparent 12%,#050b0bbf 46%,#050b0bf5 74%)}
 #intro h1{font-size:clamp(42px,11vw,64px);margin-bottom:12px}
@@ -78,7 +74,6 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .stat span{color:var(--soft);font-size:15px}
 @media(max-height:520px){#intro h1{font-size:34px}#card{bottom:72px}}
 
-.foot .two{display:flex;gap:10px}.foot .two #judge{flex:1}
 
 h3{font:600 21px/1.2 Fraunces,Georgia,serif;margin:24px 0 2px}
 .soft{color:var(--soft)}

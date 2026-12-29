@@ -60,7 +60,7 @@
     const P = Echo.shopPuzzles(root, cart, renderer); // paints with its own lamps, so the street's lamps come after it
     shared.uLamps.value = LAMPS.map(() => new THREE.Vector4()); shared.uLampCol.value = LAMPS.map(l => new THREE.Vector3(...l.c));
     const room = new THREE.Group(); room.add(street()); root.add(room); const name = sign(); root.add(name, rain());
-    cart.add(points(Echo.stall.make(true).build(), material({ amb: .42, grow: 1.1 })), Echo.stall.steam(), Echo.stall.halo([0, 1.99, .3], 1.4, [1, .66, .34], .6));
+    cart.add(points(Echo.stall.make().build(), material({ amb: .42, grow: 1.1 })), Echo.stall.steam(), Echo.stall.halo([0, 1.99, .3], 1.4, [1, .66, .34], .6));
     const sixth = new THREE.Group(); { const g = (geo, o, y) => { const m = solid(geo, o); m.position.y = y; sixth.add(m); }; g(new THREE.LatheGeometry([[.03, .092], [.026, 0], [0, 0], [0, .004], [.023, .006], [.03, .092]].map(q => new THREE.Vector2(...q)), 24), { col: [.5, .7, .66], glow: [.75, 1, .92], amb: .4, dim: .7 }, 0); g(new THREE.CylinderGeometry(.0296, .0264, .07, 24), { col: [1, .5, .2], glow: [1, .6, .3], amb: .6 }, .041); } sixth.position.set(-.74, .955, .52); cart.add(sixth);
 
     // The real building, unseen: it hides whatever walks behind its corner and whatever lies beside the window
