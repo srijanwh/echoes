@@ -211,7 +211,7 @@
   const stage = n => { G.stage = n; listOut(); if (n === 1) Object.assign(orbit, { yaw: 1.05, pitch: .5, r: 1.9 }); };
   const nice = s => s.toLowerCase().replace(/(^| )[a-z]/g, l => l.toUpperCase());
   const solve = () => {
-    stage(4); G.solvedAt = performance.now(); closeCard(); closePanel(); $('sheet').hidden = $('top').hidden = $('bottom').hidden = $('tap').hidden = true; setPlay(false); sound.chime('solved');
+    Echo.race.solved('office'); stage(4); G.solvedAt = performance.now(); closeCard(); closePanel(); $('sheet').hidden = $('top').hidden = $('bottom').hidden = $('tap').hidden = true; setPlay(false); sound.chime('solved');
     const s = Math.round((Date.now() - G.began) / 1000); $('stime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; $('swrong').textContent = G.slips; $('endtitle').textContent = nice(Echo.NEXT.office); setTimeout(() => { if (G.stage === 4) $('end').hidden = false; }, 900);
   };
   const reset = () => { P.reset(); S.solved = false; coin = -1; dial.splice(0, 4, 1, 8, 0, 0); Object.assign(G, { found: [], stage: 0, slips: 0, wait: 0, began: 0, t: 0, solvedAt: 0 }); Object.assign(orbit, HOME, { goal: null }); $('end').hidden = true; };

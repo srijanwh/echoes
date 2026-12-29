@@ -6,12 +6,39 @@
 <title>Echoes</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#050b0b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="css/echoes.css">
+<link rel="stylesheet" href="css/race.css">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<style>body{margin:0;background:#050b0b}a{color:#f3ead7;font:17px system-ui;position:fixed;left:24px;bottom:32px}</style>
-<!-- The game starts at the first sticker. replace() keeps this page out of the Back button's way. -->
-<script>location.replace('lobby.html');</script>
-<noscript><meta http-equiv="refresh" content="0;url=lobby.html"></noscript>
 </head>
-<body><a href="lobby.html">Open Echoes</a></body>
+<body>
+<main>
+  <section id="join" hidden>
+    <h1>Echoes</h1>
+    <p>Vikram Dhar, an antique dealer, was found dead at 9:40 tonight. Five moments from his last evening are still there, in five real places. Find them, solve them, and name the killer first.</p>
+    <p id="pending" class="note" hidden>Join first. Then the echo you just found will open.</p>
+    <form id="form">
+      <label for="nick">Your name</label><input id="nick" maxlength="20" autocomplete="nickname" autocapitalize="words" required>
+      <div id="teamrow" hidden><label for="code">Team code</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+      <p id="formmsg" class="note" role="alert"></p>
+      <button class="btn" id="enter">Play</button><button class="btn quiet" type="button" id="swap">I have a team code</button>
+    </form>
+    <p class="soft small">Up to 4 people can play as one team. The first player joins alone and shares the code.</p>
+  </section>
+
+  <section id="race" hidden>
+    <p class="soft" id="kicker"></p>
+    <h1 id="headline"></h1>
+    <p id="line"></p>
+    <div class="acts"><a class="btn" id="openecho" hidden></a><button class="btn" id="retry" hidden>Try again</button></div>
+    <div id="foundbox" hidden><h2>Echoes you have found</h2><ul id="found"></ul></div>
+    <dl><div><dt>Team code</dt><dd id="teamcode"></dd></div><div><dt>Players</dt><dd id="players"></dd></div></dl>
+    <p class="soft small">Walk, don’t run, and look up from your phone near roads. Never go anywhere that feels unsafe.</p>
+  </section>
+</main>
+<script src="js/race.js"></script>
+<script src="js/home.js"></script>
+</body>
 </html>

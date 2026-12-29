@@ -207,7 +207,7 @@
 
   const stage = n => { G.stage = n; G.stageAt = performance.now(); listOut(); };
   const solve = () => {
-    stage(5); G.solvedAt = performance.now(); closeCard(); closePanel(); $('sheet').hidden = $('top').hidden = $('bottom').hidden = $('tap').hidden = true; setPlay(false); sound.chime('solved');
+    Echo.race.solved('lobby'); stage(5); G.solvedAt = performance.now(); closeCard(); closePanel(); $('sheet').hidden = $('top').hidden = $('bottom').hidden = $('tap').hidden = true; setPlay(false); sound.chime('solved');
     const s = Math.round((Date.now() - G.began) / 1000); $('stime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; $('swrong').textContent = G.slips; $('endtitle').textContent = P.word[0] + P.word.slice(1).toLowerCase(); setTimeout(() => { if (G.stage === 5) $('end').hidden = false; }, 900);
   };
   const reset = () => { P.reset(); chosen = -1; pins.fill(1); Object.assign(G, { found: [], stage: 0, slips: 0, wait: 0, walk: 0, began: 0, t: 0, solvedAt: 0 }); Object.assign(orbit, HOME, { goal: null }); $('end').hidden = true; };

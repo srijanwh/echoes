@@ -237,7 +237,7 @@
   };
 
   const solve = () => {
-    G.solved = true; G.stage = 5; closePanel(); $('sheet').hidden = true; $('top').hidden = $('bottom').hidden = true; setPlay(false); sound.chime('solved');
+    Echo.race.solved('dinner'); G.solved = true; G.stage = 5; closePanel(); $('sheet').hidden = true; $('top').hidden = $('bottom').hidden = true; setPlay(false); sound.chime('solved');
     const s = Math.round((Date.now() - G.began) / 1000); $('stime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; $('swrong').textContent = G.wrong;
     $('endtitle').textContent = Z.word[0] + Z.word.slice(1).toLowerCase(); setTimeout(() => { if (G.solved) $('end').hidden = false; }, 900);
   };

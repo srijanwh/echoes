@@ -190,6 +190,7 @@
   // The real race needs a server to enforce this.
   const KEY = 'echoes-mirror', LOCK = 180e3, MAX = 12; let tries = { wrong: 0, until: 0 };
   try { tries = Object.assign(tries, JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
+  const race = Echo.race; if (race.on) { tries = race.tries(); race.onstate = () => { if (!G.busy) tries = race.tries(); }; } // in a race the server counts the tries, for the whole team
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(tries)); } catch (e) {} };
   const person = name => Echo.PEOPLE.find(p => { const full = p[1].toUpperCase(); return name === full.split(' ')[0] || name === full.replace(/ /g, ''); });
   let typed = '';
@@ -224,20 +225,20 @@
   $('write').onclick = async () => {
     const who = person(typed); if (G.busy || G.badAt || !typed || Date.now() < tries.until) return;
     if (!who) { $('pmsg').textContent = 'That isn’t the name of a suspect.'; return; } // a slip of the finger doesn't cost a try
-    G.busy = true; $('pmsg').textContent = ''; let ending; try { ending = await Echo.unseal(typed); } catch (e) { G.busy = false; $('pmsg').textContent = 'This browser can’t check the name. Open the game with its https link.'; return; }
-    G.busy = false; if (!placed() || G.stage !== 3) return;
+    G.busy = true; $('pmsg').textContent = ''; let ending; let r = null; try { r = await race.guess(typed); ending = r.ending; } catch (e) { G.busy = false; $('pmsg').textContent = race.on ? 'No connection. Try again.' : 'This browser can’t check the name. Open the game with its https link.'; return; }
+    G.busy = false; if (r) tries = { wrong: r.wrong, until: r.until }; if (!placed() || G.stage !== 3 || (r && r.result === 'wait')) return;
     if (ending) return solve(who, ending);
-    tries.wrong++; tries.until = Date.now() + LOCK; keep(); G.wrong++; G.badAt = performance.now(); sound.chime('wrong'); $('pmsg').textContent = tries.wrong > 1 ? 'No. You are out of the race. You can still solve it.' : 'No.';
+    if (!r) { tries.wrong++; tries.until = Date.now() + LOCK; keep(); } G.wrong++; G.badAt = performance.now(); sound.chime('wrong'); $('pmsg').textContent = tries.wrong > 1 ? 'No. You are out of the race. You can still solve it.' : 'No.';
     shake();
   };
 
   const stage = n => { G.stage = n; G.stageAt = performance.now(); G.asked = false; if (n === 3) { closeCard(); $('sheet').hidden = true; if (!inAR()) orbit.goal = MIRROR(); } };
   const solve = (who, ending) => {
     G.stage = 4; closePanel(); G.solvedAt = performance.now(); $('sheet').hidden = $('top').hidden = $('bottom').hidden = $('tap').hidden = true; setPlay(false); if (!inAR()) orbit.goal = { ...MIRROR(), drop: .05 };
-    const s = Math.round((Date.now() - G.began) / 1000); $('stime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; $('swrong').textContent = tries.wrong;
+    const s = Math.round((Date.now() - G.began) / 1000); $('stime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; $('swrong').textContent = tries.wrong; if (race.on) $('closed').textContent = race.result();
     $('endtitle').textContent = who[1]; $('story').replaceChildren(...ending.split(/\n\s*\n/).map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
   };
-  const reset = () => { tries = { wrong: 0, until: 0 }; keep(); typed = ''; taps = []; S.P.picked.length = 0; Object.assign(G, { found: [], stage: 0, wrong: 0, slips: 0, wait: 0, toured: false, began: 0, t: 0, solvedAt: 0, badAt: 0, asked: false }); Object.assign(S.fog, { on: 0, asked: 0, name: '', run: 0 }); S.reveal = null; orbit.goal = null; $('end').hidden = true; };
+  const reset = () => { if (!race.on) { tries = { wrong: 0, until: 0 }; keep(); } typed = ''; taps = []; S.P.picked.length = 0; Object.assign(G, { found: [], stage: 0, wrong: 0, slips: 0, wait: 0, toured: false, began: 0, t: 0, solvedAt: 0, badAt: 0, asked: false }); Object.assign(S.fog, { on: 0, asked: 0, name: '', run: 0 }); S.reveal = null; orbit.goal = null; $('end').hidden = true; };
   $('again').onclick = () => { reset(); begin(); };
   document.addEventListener('visibilitychange', () => sound.sleep(document.hidden));
 
