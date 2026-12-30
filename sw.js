@@ -1,5 +1,5 @@
 // Keeps the whole game on the phone, so it opens with no cable and no internet.
-const STORE = 'echoes-v16', THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';
+const STORE = 'echoes-v17', THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';
 const FONTS = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Atkinson+Hyperlegible:wght@400;700&display=swap';
 const HAND = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap';
 const FILES = ['lobby.html', 'storefront.html', 'office.html', 'washroom.html', 'dinner.html', 'index.html', 'organiser.html', 'css/echoes.css', 'css/race.css', 'icon-192.png', 'icon-512.png', ...['anya', 'kabir', 'leela', 'man', 'nandini', 'rohan', 'sameer', 'seller', 'vikram'].flatMap(n => [`models/${n}.bin`, `models/${n}.webp`]), ...['iphone-ar', 'realign', 'particles', 'figure', 'case', 'race', 'home', 'organiser', 'puzzles', 'puzzles-washroom', 'puzzles-lobby', 'puzzles-office', 'puzzles-shop', 'scene-dinner', 'scene-washroom', 'scene-lobby', 'scene-office', 'scene-shop', 'sound', 'stall', 'app-dinner', 'app-washroom', 'app-lobby', 'app-office', 'app-shop'].map(n => `js/${n}.js`)];

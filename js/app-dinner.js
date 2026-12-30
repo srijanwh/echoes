@@ -64,6 +64,17 @@
   };
   // Where the middle of the screen meets a level surface at height y
   const onPlane = y => { const c = view(), o = V(0, 0, 0).setFromMatrixPosition(c.matrixWorld), d = V(0, 0, -1).transformDirection(c.matrixWorld); if (d.y > -.08) return null; const k = (y - o.y) / d.y; return k > .1 && k < 7 ? o.addScaledVector(d, k) : null; };
+  // An iPhone can't measure how high the table is. The table's height and length are known, so work its place and the size out together, along the two lines of sight that marked the corners. The floor is at 0.
+  const sight = () => { const c = view(); return { o: V(0, 0, 0).setFromMatrixPosition(c.matrixWorld), d: V(0, 0, -1).transformDirection(c.matrixWorld) }; }; let first = null;
+  const size = p => {
+    const a = setup.c[0];
+    if (Echo.xr && Echo.xr.resize && first) {
+      const s = sight(), at = (r, y, to) => to.copy(r.o).addScaledVector(r.d, (y - r.o.y) / r.d.y), A = V(0, 0, 0), P = V(0, 0, 0); let k = 1;
+      for (let i = 0; i < 20; i++) { at(first, T.height / k, A); at(s, T.height / k, P); k = (k + T.length / Math.max(.3, Math.hypot(P.x - A.x, P.z - A.z))) / 2; }
+      if (k > .62 && k < 1.6) { a.copy(A); p.copy(P); setup.top = T.height / k; }
+    }
+    Echo.size(setup, T.length, a, p, eye);
+  };
   const aimNow = () => {
     const h = setup.hit;
     if (setup.step === 0) return h && h.up > .85 ? h.p : null;
@@ -85,7 +96,8 @@
     if (setup.step === 4) { S.outline.visible = false; S.anya.group.visible = true; $('setup').hidden = $('aim').hidden = true; ring.visible = line.visible = pins[0].visible = pins[1].visible = false; makeAnchor = true; if (again.on) again.done(); else begin(); return; }
     const p = setup.point; if (!p) { $('warn').textContent = setup.step ? 'Point the phone a little lower.' : 'Still looking for the table. Move the phone slowly.'; return; }
     if (navigator.vibrate) navigator.vibrate(20);
-    if (setup.step === 2) Echo.size(setup, T.length, setup.c[0], p, eye);
+    if (setup.step === 2) size(p);
+    if (setup.step === 1) first = sight();
     if (setup.step === 0) setup.top = p.y; else if (setup.step < 3) { setup.c[setup.step - 1] = p.clone(); } else setup.door = p.clone();
     setup.step = again.next(setup.step); stepOut(); if (setup.step === 4) fit();
   };
